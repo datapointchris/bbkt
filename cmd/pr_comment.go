@@ -61,8 +61,8 @@ var prCommentListCmd = &cobra.Command{
 	Use:   "list [id]",
 	Short: "Show a pull request's comment threads",
 	Long: "Shows every comment thread on a pull request, with each reply under the comment\n" +
-		"it answers. Comments on the pull request itself come first, then comments on files\n" +
-		"and lines, ordered by path and line under the place each one is anchored.\n\n" +
+		"it answers. Comments on the pull request itself come first, then comments on\n" +
+		"files and lines, ordered by path and line under the place each one is anchored.\n\n" +
 		"The number on each comment's first row is its id, which reply takes as --to.\n" +
 		"A marker after the date says the comment is a task, resolved, pending (a draft\n" +
 		"only you see), or outdated (its line changed after it was written).",
@@ -182,14 +182,15 @@ var (
 
 var prCommentCreateCmd = &cobra.Command{
 	Use:   "create [id]",
-	Short: "Comment on a pull request, a file, or a line of its diff",
+	Short: "Comment on a pull request, a file, or a diff line",
 	Long: "Posts a comment. With no --path it goes on the pull request itself. --path puts\n" +
-		"it on a file the pull request changes, and --line on one line of that file's diff.\n\n" +
+		"it on a file the pull request changes, and --line on one line of that file's\n" +
+		"diff.\n\n" +
 		"--line counts in the new file unless --side old says the file before the pull\n" +
 		"request, which is where a removed line is numbered. Whether the line was added,\n" +
-		"removed or left unchanged is read from Bitbucket's own diff, so the comment lands\n" +
-		"where its web view draws that line. A line outside the diff is refused before the\n" +
-		"editor opens, as is a path the pull request does not change.\n\n" +
+		"removed or left unchanged is read from Bitbucket's own diff, so the comment\n" +
+		"lands where its web view draws that line. A line outside the diff is refused\n" +
+		"before the editor opens, as is a path the pull request does not change.\n\n" +
 		"--path is the file's path in the repository, as git diff prints it. A moved file\n" +
 		"is found by either of its paths.",
 	Example: "  bbkt pr comment create 42\n" +
