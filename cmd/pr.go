@@ -60,4 +60,9 @@ func init() {
 		prMergeCmd,
 	)
 	goclikit.WithRecoveryHints(prCmd, prRecoveryHints...)
+
+	// Every pr verb resolves its repository through these two, so they belong
+	// to the namespace rather than the root.
+	prCmd.PersistentFlags().StringVarP(&repoSpec, "repo", "R", "", "target PROJECT/SLUG instead of the current directory's remote")
+	prCmd.PersistentFlags().StringVar(&remoteName, "remote", "origin", "git remote to read the repository from")
 }

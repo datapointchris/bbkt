@@ -601,4 +601,6 @@ func init() {
 	prCommentReplyCmd.Flags().StringVarP(&replyCommentBody, "body", "b", "", "the reply's text (default: $EDITOR)")
 	prCommentReplyCmd.Flags().StringVar(&replyCommentBodyFile, "body-file", "", "read the reply from a file, or - for stdin (default: $EDITOR)")
 	prCommentReplyCmd.Flags().BoolVar(&replyCommentJSON, "json", false, "Output the posted reply as JSON to stdout")
+	addNoInputFlag(prCommentCreateCmd)
+	addNoInputFlag(prCommentReplyCmd)
 }

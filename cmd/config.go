@@ -121,6 +121,7 @@ var configJSON bool
 
 func init() {
 	configShowCmd.Flags().BoolVar(&configJSON, "json", false, "output as JSON")
+	addNoInputFlag(configInitCmd)
 	configCmd.AddCommand(configInitCmd, configCheckCmd, configShowCmd, configPathCmd, configExampleCmd, configEditCmd)
 }
 

@@ -95,10 +95,13 @@ func init() {
 	update.GroupID = groupTool
 	rootCmd.AddCommand(prCmd, configCmd, update, versionCmd)
 	cobrahelp.Install(rootCmd)
+}
 
-	rootCmd.PersistentFlags().StringVarP(&repoSpec, "repo", "R", "", "target PROJECT/SLUG instead of the current directory's remote")
-	rootCmd.PersistentFlags().StringVar(&remoteName, "remote", "origin", "git remote to read the repository from")
-	rootCmd.PersistentFlags().BoolVar(&noInput, "no-input", false, "never prompt; fail naming the flag that would have answered")
+// addNoInputFlag declares --no-input on a command that can prompt. It sits on
+// those commands alone, because a root flag would show in the help of commands
+// that never prompt.
+func addNoInputFlag(cmd *cobra.Command) {
+	cmd.Flags().BoolVar(&noInput, "no-input", false, "never prompt; fail naming the flag that would have answered")
 }
 
 func newClient() (*bitbucket.Client, error) {
