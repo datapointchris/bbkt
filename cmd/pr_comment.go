@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/datapointchris/goclikit"
+	"github.com/datapointchris/gotermstyle"
 	"github.com/mattn/go-isatty"
 	"github.com/spf13/cobra"
 
@@ -96,12 +97,16 @@ var prCommentListCmd = &cobra.Command{
 			infof(cmd, "No comments on #%d.", id)
 			return nil
 		}
-		writeThreads(cmd.OutOrStdout(), threads)
+		writeThreads(cmd.OutOrStdout(), threads, min(gotermstyle.Columns(), commentWidth))
 		return nil
 	},
 }
 
-func writeThreads(out io.Writer, threads []bitbucket.Comment) {
+// commentWidth is the widest a comment list line runs, so review prose reads
+// whole in an 80-column terminal. A narrower terminal narrows it further.
+const commentWidth = 80
+
+func writeThreads(out io.Writer, threads []bitbucket.Comment, width int) {
 	place := ""
 	for i, thread := range threads {
 		if i > 0 {
@@ -111,22 +116,27 @@ func writeThreads(out io.Writer, threads []bitbucket.Comment) {
 			writef(out, "%s\n", p)
 			place = p
 		}
-		writeComment(out, thread, 1)
+		writeComment(out, thread, 1, width)
 	}
 }
 
-func writeComment(out io.Writer, c bitbucket.Comment, depth int) {
+// writeComment prints a comment and its replies. The text sits two columns in
+// from its header row and wraps to the width left under that indent.
+func writeComment(out io.Writer, c bitbucket.Comment, depth, width int) {
 	indent := strings.Repeat("  ", depth)
+	textIndent := indent + "  "
 	writef(out, "%s%d  %s  %s", indent, c.ID, c.Author.Name, c.Created().Format("2006-01-02 15:04"))
 	if marks := commentMarkers(c); len(marks) > 0 {
 		writef(out, "  %s", strings.Join(marks, ", "))
 	}
 	writef(out, "\n")
 	for _, line := range strings.Split(c.Text, "\n") {
-		writef(out, "%s\n", strings.TrimRight(indent+"  "+line, " "))
+		for _, piece := range wrapLine(line, width-len(textIndent)) {
+			writef(out, "%s\n", strings.TrimRight(textIndent+piece, " "))
+		}
 	}
 	for _, reply := range c.Comments {
-		writeComment(out, reply, depth+1)
+		writeComment(out, reply, depth+1, width)
 	}
 }
 

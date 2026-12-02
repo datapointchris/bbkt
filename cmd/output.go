@@ -6,6 +6,7 @@ import (
 	"io"
 	"strings"
 	"text/tabwriter"
+	"unicode/utf8"
 
 	"github.com/spf13/cobra"
 )
@@ -37,6 +38,34 @@ func emitJSON(cmd *cobra.Command, v any) error {
 
 func newTable(w io.Writer) *tabwriter.Writer {
 	return tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+}
+
+// wrapLine breaks line at spaces into pieces of at most width runes. Each piece
+// starts with the line's own leading whitespace, so a list item or an indented
+// block keeps its shape. A word wider than the room keeps a piece to itself
+// rather than being cut, because a cut URL or path no longer works when copied.
+func wrapLine(line string, width int) []string {
+	body := strings.TrimLeft(line, " \t")
+	lead := line[:len(line)-len(body)]
+	room := width - utf8.RuneCountInString(lead)
+	var pieces []string
+	for room > 0 && utf8.RuneCountInString(body) > room {
+		// The prefix holds room+1 runes, so a space just past the room still
+		// ends a piece that fills it.
+		cut := strings.LastIndexByte(string([]rune(body)[:room+1]), ' ')
+		if cut <= 0 {
+			cut = strings.IndexByte(body, ' ')
+			if cut < 0 {
+				break
+			}
+		}
+		pieces = append(pieces, lead+strings.TrimRight(body[:cut], " "))
+		body = strings.TrimLeft(body[cut:], " ")
+	}
+	if body == "" && len(pieces) > 0 {
+		return pieces
+	}
+	return append(pieces, lead+body)
 }
 
 // clip truncates to width, because a wrapped row is two rows and a table of
