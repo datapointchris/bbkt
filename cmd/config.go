@@ -105,7 +105,7 @@ var configCheckCmd = &cobra.Command{
 	Short: "Prove the config reaches Bitbucket as you",
 	Long: `Resolve the config, then use it: connect to the instance and report who you are.
 
-The only check that means anything here. Nothing about a four-field TOML can be
+The only check that means anything here. Nothing in the config file can be
 validated by reading it — whether the URL is reachable, the CA is the right one,
 and Bitbucket accepts the token are all answered by the round trip and nothing
 else. It names the account the token signs in as. It cannot tell a personal
