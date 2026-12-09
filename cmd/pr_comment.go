@@ -356,11 +356,7 @@ func pathNotChanged(ctx context.Context, e *bitbucket.PathNotChangedError) error
 }
 
 func viewCommand(id int) string {
-	view := fmt.Sprintf("bbkt pr view %d", id)
-	if repoSpec != "" {
-		view += " -R " + repoSpec
-	}
-	return view
+	return fmt.Sprintf("bbkt pr view %d", id) + repoFlags()
 }
 
 var (

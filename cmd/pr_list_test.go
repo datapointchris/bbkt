@@ -89,14 +89,29 @@ func TestALimitOfZeroEmitsAnEmptyArray(t *testing.T) {
 }
 
 // An empty listing is read by someone who expected rows, and --state is the
-// question they have not widened. With every state already asked for there is
-// nothing further to offer, so the sentence stops rather than pointing at a
-// flag that would change nothing.
-func TestAnEmptyListingNamesTheFlagThatWidensIt(t *testing.T) {
-	if got := noPullRequests("OPEN"); !strings.Contains(got, "--state ALL") {
-		t.Errorf("noPullRequests(OPEN) = %q, want it to name --state ALL", got)
+// question they have not widened. The command that widens it keeps the rest of
+// the question: dropping --mine or -R would answer for other pull requests.
+// With every state already asked for there is nothing further to offer.
+func TestAnEmptyListingNamesTheCommandThatWidensIt(t *testing.T) {
+	t.Cleanup(func() { repoSpec = "" })
+	cases := []struct {
+		name     string
+		repoSpec string
+		state    string
+		mine     bool
+		want     string
+	}{
+		{"this repository", "", "OPEN", false, "bbkt pr list --state ALL"},
+		{"another repository", "PROJ/service", "MERGED", false, "bbkt pr list -R PROJ/service --state ALL"},
+		{"your own, across repositories", "", "OPEN", true, "bbkt pr list --mine --state ALL"},
 	}
-	if got := noPullRequests("ALL"); strings.Contains(got, "--state ALL") {
-		t.Errorf("noPullRequests(ALL) = %q, and --state ALL is what was already asked", got)
+	for _, c := range cases {
+		repoSpec = c.repoSpec
+		if got, ok := everyStateCommand(c.state, c.mine); !ok || got != c.want {
+			t.Errorf("%s: everyStateCommand = %q, %v; want %q", c.name, got, ok, c.want)
+		}
+	}
+	if got, ok := everyStateCommand("ALL", false); ok {
+		t.Errorf("everyStateCommand(ALL) = %q, and --state ALL is what was already asked", got)
 	}
 }

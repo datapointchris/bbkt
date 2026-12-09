@@ -80,5 +80,6 @@ func pullRequestForCurrentBranch(ctx context.Context, client *bitbucket.Client, 
 			return &prs[i], nil
 		}
 	}
-	return nil, fmt.Errorf("no open pull request from branch %q in %s", branch, repo)
+	return nil, fmt.Errorf("no open pull request from branch %q in %s; give its id, which bbkt pr list%s prints, "+
+		"or open one with bbkt pr create%s", branch, repo, repoFlags(), repoFlags())
 }

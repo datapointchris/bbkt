@@ -100,7 +100,7 @@ var prListCmd = &cobra.Command{
 				infof(cmd, "Nothing waits on your review.")
 				return nil
 			}
-			infof(cmd, "%s", noPullRequests(listState))
+			infof(cmd, "%s", noPullRequests(listState, listMine))
 			return nil
 		}
 
@@ -137,15 +137,33 @@ var prListCmd = &cobra.Command{
 	},
 }
 
-// noPullRequests names the flag that widens the question. An empty listing is
-// read by someone who expected rows, and --state is what they have not tried;
-// with every state already asked for there is nothing further to offer.
-func noPullRequests(state string) string {
-	if strings.EqualFold(state, "ALL") {
-		return "No pull requests."
+// noPullRequests names the command that widens the question. An empty listing
+// is read by someone who expected rows, and --state is what they have not
+// tried; with every state already asked for there is nothing further to offer.
+func noPullRequests(state string, mine bool) string {
+	subject := "pull requests"
+	if mine {
+		subject = "pull requests you authored"
 	}
-	return fmt.Sprintf("No %s pull requests; bbkt pr list --state ALL includes every state.",
-		strings.ToLower(state))
+	widened, ok := everyStateCommand(state, mine)
+	if !ok {
+		return "No " + subject + "."
+	}
+	return fmt.Sprintf("No %s %s; %s includes every state.", strings.ToLower(state), subject, widened)
+}
+
+// everyStateCommand repeats an empty listing with every state, over the same
+// pull requests: --mine for the ones you authored, and otherwise the repository
+// the run read. A listing that already asked for every state has none.
+func everyStateCommand(state string, mine bool) (string, bool) {
+	if strings.EqualFold(state, "ALL") {
+		return "", false
+	}
+	scope := repoFlags()
+	if mine {
+		scope = " --mine"
+	}
+	return "bbkt pr list" + scope + " --state ALL", true
 }
 
 func init() {

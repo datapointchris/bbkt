@@ -141,3 +141,17 @@ func resolveRepo(ctx context.Context) (bitbucket.Repo, error) {
 	}
 	return repo, nil
 }
+
+// repoFlags is the -R or --remote a run was given, with a leading space, for a
+// command printed for the reader to run next. Without it that command answers
+// for the current directory's remote, which is not the repository the run read.
+// -R wins over --remote in resolveRepo, so only one of them is carried.
+func repoFlags() string {
+	switch {
+	case repoSpec != "":
+		return " -R " + repoSpec
+	case remoteName != "origin":
+		return " --remote " + remoteName
+	}
+	return ""
+}
