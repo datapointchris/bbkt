@@ -120,7 +120,7 @@ Exits non-zero on the first step that fails, naming that step.`,
 var configJSON bool
 
 func init() {
-	configShowCmd.Flags().BoolVar(&configJSON, "json", false, "output as JSON")
+	configShowCmd.Flags().BoolVar(&configJSON, "json", false, "output the settings as JSON to stdout")
 	addNoInputFlag(configInitCmd)
 	configCmd.AddCommand(configInitCmd, configCheckCmd, configShowCmd, configPathCmd, configExampleCmd, configEditCmd)
 }

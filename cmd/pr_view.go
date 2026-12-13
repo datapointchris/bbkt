@@ -97,5 +97,5 @@ func diffRefs(remote string, pr *bitbucket.PullRequest) (target, source string) 
 }
 
 func init() {
-	prViewCmd.Flags().BoolVar(&viewJSON, "json", false, "Output the pull request as JSON to stdout")
+	prViewCmd.Flags().BoolVar(&viewJSON, "json", false, "output the pull request as JSON to stdout")
 }

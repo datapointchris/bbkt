@@ -594,19 +594,19 @@ func postComment(
 }
 
 func init() {
-	prCommentListCmd.Flags().BoolVar(&commentListJSON, "json", false, "Output the comment threads as JSON to stdout")
+	prCommentListCmd.Flags().BoolVar(&commentListJSON, "json", false, "output the comment threads as JSON to stdout")
 
 	prCommentCreateCmd.Flags().StringVar(&createCommentPath, "path", "", "the file to comment on, as git diff names it")
 	prCommentCreateCmd.Flags().IntVar(&createCommentLine, "line", 0, "the line of --path to comment on")
 	prCommentCreateCmd.Flags().StringVar(&createCommentSide, "side", "new", "which file --line counts in: new, or old for a removed line")
 	prCommentCreateCmd.Flags().StringVarP(&createCommentBody, "body", "b", "", "the comment's text (default: $EDITOR)")
 	prCommentCreateCmd.Flags().StringVar(&createCommentBodyFile, "body-file", "", "read the comment from a file, or - for stdin (default: $EDITOR)")
-	prCommentCreateCmd.Flags().BoolVar(&createCommentJSON, "json", false, "Output the posted comment as JSON to stdout")
+	prCommentCreateCmd.Flags().BoolVar(&createCommentJSON, "json", false, "output the posted comment as JSON to stdout")
 
 	prCommentReplyCmd.Flags().IntVar(&replyCommentTo, "to", 0, "the id of the comment to answer")
 	prCommentReplyCmd.Flags().StringVarP(&replyCommentBody, "body", "b", "", "the reply's text (default: $EDITOR)")
 	prCommentReplyCmd.Flags().StringVar(&replyCommentBodyFile, "body-file", "", "read the reply from a file, or - for stdin (default: $EDITOR)")
-	prCommentReplyCmd.Flags().BoolVar(&replyCommentJSON, "json", false, "Output the posted reply as JSON to stdout")
+	prCommentReplyCmd.Flags().BoolVar(&replyCommentJSON, "json", false, "output the posted reply as JSON to stdout")
 	addNoInputFlag(prCommentCreateCmd)
 	addNoInputFlag(prCommentReplyCmd)
 }

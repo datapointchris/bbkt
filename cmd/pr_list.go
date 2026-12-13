@@ -167,8 +167,8 @@ func everyStateCommand(state string, mine bool) (string, bool) {
 }
 
 func init() {
-	prListCmd.Flags().BoolVar(&listJSON, "json", false, "Output pull requests as JSON to stdout")
-	prListCmd.Flags().IntVarP(&listLimit, "limit", "n", 25, "Maximum number of pull requests to show")
+	prListCmd.Flags().BoolVar(&listJSON, "json", false, "output pull requests as JSON to stdout")
+	prListCmd.Flags().IntVarP(&listLimit, "limit", "n", 25, "maximum number of pull requests to show")
 	prListCmd.Flags().StringVarP(&listState, "state", "s", "OPEN", "OPEN, MERGED, DECLINED, or ALL; not with --reviewing, which lists open only")
 	prListCmd.Flags().BoolVar(&listReviewing, "reviewing", false, "pull requests awaiting your review, across every repository")
 	prListCmd.Flags().BoolVar(&listMine, "mine", false, "pull requests you authored, across every repository")
