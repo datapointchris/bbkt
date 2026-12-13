@@ -96,14 +96,3 @@ a fresh major on push. Name it some other way — "that marker" — and never qu
 Deliberate majors use `chore(release-major)`, the one subject `.semrelrc` leaves as a major. The
 release carrying one also adds the `/vN` suffix to the module path, so `go install <module>/vN@latest`
 resolves the tag. Without the suffix, a deliberate major is the same outage.
-
-Resetting after an accidental major goes in this order, because deleting the tags is what makes the
-analyzer resume from the v1 line:
-
-1. Delete the vN GitHub releases and their tags, remote and local.
-2. Tag a baseline on `main` above the offending commit, and push it. Without it the commit stays in
-   the analyzed range and the next push re-cuts the major. Find the commit with
-   `rg 'BREAKING CHANGES?'` over `git log <highest-v1-tag>..origin/main --format='%H %s%n%b'`. The
-   narrower `^BREAKING CHANGE:` misses a mid-line hit and the plural.
-3. Confirm with `go list -m github.com/datapointchris/bbkt@latest`, which must answer the v1 tag.
-4. Reinstall on every machine. Self-update cannot recover a stranded binary.
