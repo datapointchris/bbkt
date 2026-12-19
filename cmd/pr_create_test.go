@@ -1,6 +1,24 @@
 package cmd
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+// TestBodyFileDashReadsStdin pins "-" as stdin for --body-file, which pr
+// create and both pr comment verbs read through one helper.
+func TestBodyFileDashReadsStdin(t *testing.T) {
+	prCreateCmd.SetIn(strings.NewReader("description from stdin\n"))
+	t.Cleanup(func() { prCreateCmd.SetIn(nil) })
+
+	got, err := readBodyFileOrStdin(prCreateCmd, "-")
+	if err != nil {
+		t.Fatalf("readBodyFileOrStdin(-): %v", err)
+	}
+	if string(got) != "description from stdin\n" {
+		t.Errorf("readBodyFileOrStdin(-) = %q, want the stdin text", got)
+	}
+}
 
 func TestTitleFromBranch(t *testing.T) {
 	tests := []struct {

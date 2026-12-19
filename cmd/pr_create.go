@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/datapointchris/goclikit"
@@ -67,9 +66,9 @@ var prCreateCmd = &cobra.Command{
 
 		body := createBody
 		if createBodyFile != "" {
-			data, err := os.ReadFile(createBodyFile)
+			data, err := readBodyFileOrStdin(cmd, createBodyFile)
 			if err != nil {
-				return fmt.Errorf("reading --body-file: %w", err)
+				return err
 			}
 			body = string(data)
 		}
@@ -125,7 +124,7 @@ func titleFromBranch(branch string) string {
 func init() {
 	prCreateCmd.Flags().StringVarP(&createTitle, "title", "t", "", "pull request title (default: derived from the branch name)")
 	prCreateCmd.Flags().StringVarP(&createBody, "body", "b", "", "pull request description")
-	prCreateCmd.Flags().StringVar(&createBodyFile, "body-file", "", "read the description from a file")
+	prCreateCmd.Flags().StringVar(&createBodyFile, "body-file", "", "read the description from a file, or - for stdin")
 	prCreateCmd.Flags().StringVar(&createTarget, "target", "", "target branch (default: default_target_branch from config)")
 	prCreateCmd.Flags().StringVar(&createSource, "source", "", "source branch (default: the checked-out branch)")
 	prCreateCmd.Flags().StringSliceVar(&createReviewers, "reviewer", nil, "reviewer username, repeatable")

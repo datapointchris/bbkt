@@ -468,7 +468,9 @@ func prepareCommentBody(cmd *cobra.Command, body, bodyFile string) (commentBody,
 	return commentBody{editor: editor, tty: tty}, nil
 }
 
-func readBodyFile(cmd *cobra.Command, bodyFile string) (string, error) {
+// readBodyFileOrStdin reads the value of a --body-file flag. Every command
+// that takes --body-file reads it here, so "-" means stdin on each of them.
+func readBodyFileOrStdin(cmd *cobra.Command, bodyFile string) ([]byte, error) {
 	var data []byte
 	var err error
 	if bodyFile == "-" {
@@ -477,7 +479,15 @@ func readBodyFile(cmd *cobra.Command, bodyFile string) (string, error) {
 		data, err = os.ReadFile(bodyFile)
 	}
 	if err != nil {
-		return "", fmt.Errorf("reading --body-file: %w", err)
+		return nil, fmt.Errorf("reading --body-file: %w", err)
+	}
+	return data, nil
+}
+
+func readBodyFile(cmd *cobra.Command, bodyFile string) (string, error) {
+	data, err := readBodyFileOrStdin(cmd, bodyFile)
+	if err != nil {
+		return "", err
 	}
 	text := trimBody(string(data))
 	if text == "" {
