@@ -26,24 +26,64 @@ type Config struct {
 }
 
 // Setting is one config.toml key, the environment variable that overrides it,
-// and the Config fields its value and the input that supplied it land in.
+// and the Config fields its value and the input that supplied it land in. Doc
+// and Sample are what `bbkt config example` prints for it.
 type Setting struct {
 	Key     string
 	Env     string // empty where no environment variable overrides the key
 	Default string // empty where the setting has no built-in default
-	Value   *string
-	Source  *string
+	Doc     string // the example's comment above the key, without the Override line
+	Sample  string // the example's value; empty where it shows the default
+	// SampleCommented writes the example's line commented out, for a setting
+	// most instances leave unset.
+	SampleCommented bool
+	Value           *string
+	Source          *string
 }
 
 // Settings is the one list of bbkt's settings, in the order `config show`
-// reports them. Resolve reads the file and the environment through it, so a new
-// setting is a Config field, a Sources field and a row here.
+// reports them and `config example` prints them. Resolve reads the file and the
+// environment through it, so a new setting is a Config field, a Sources field
+// and a row here.
 func (c *Config) Settings() []Setting {
 	return []Setting{
-		{Key: "url", Env: "BBKT_URL", Value: &c.URL, Source: &c.Sources.URL},
-		{Key: "token_file", Env: "BBKT_TOKEN_FILE", Value: &c.TokenFile, Source: &c.Sources.TokenFile},
-		{Key: "default_target_branch", Default: "main", Value: &c.DefaultTargetBranch, Source: &c.Sources.DefaultTargetBranch},
-		{Key: "ca_file", Env: "BBKT_CA_FILE", Value: &c.CAFile, Source: &c.Sources.CAFile},
+		{
+			Key: "url", Env: "BBKT_URL",
+			Doc: "The Bitbucket Data Center base URL: scheme and host only, no /rest path and no\n" +
+				"trailing slash.",
+			Sample: "https://bitbucket.corp.example",
+			Value:  &c.URL, Source: &c.Sources.URL,
+		},
+		{
+			Key: "token_file", Env: "BBKT_TOKEN_FILE",
+			Doc: "A file holding an HTTP access token, mode 0600. Create the token in Bitbucket\n" +
+				"under: profile picture -> Manage account -> HTTP access tokens.\n" +
+				"\n" +
+				"It must be a personal token. Project- and repository-scoped tokens cannot merge\n" +
+				"a pull request, because a merge creates a commit and that needs a real user\n" +
+				"identity.\n" +
+				"\n" +
+				"There is deliberately no --token flag: a flag value lands in ps output and\n" +
+				"shell history. BBKT_TOKEN supplies the token itself for one invocation.",
+			Sample: "~/.config/bbkt/token",
+			Value:  &c.TokenFile, Source: &c.Sources.TokenFile,
+		},
+		{
+			Key: "default_target_branch", Default: "main",
+			Doc: "The branch `bbkt pr create` targets when --target is not given. Set this to\n" +
+				"whatever your instance actually merges into — a Data Center instance running\n" +
+				"gitflow usually wants \"develop\" here, not \"main\".",
+			Value: &c.DefaultTargetBranch, Source: &c.Sources.DefaultTargetBranch,
+		},
+		{
+			Key: "ca_file", Env: "BBKT_CA_FILE",
+			Doc: "Only when the instance terminates TLS with an internally-issued certificate.\n" +
+				"The CA is added to the system pool for bbkt's requests; there is deliberately\n" +
+				"no option to skip verification.",
+			// An active path to a certificate that is not there fails every command.
+			Sample: "/etc/ssl/certs/corp-root-ca.pem", SampleCommented: true,
+			Value: &c.CAFile, Source: &c.Sources.CAFile,
+		},
 	}
 }
 

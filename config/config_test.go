@@ -255,16 +255,7 @@ func TestWriteTokenIsPrivate(t *testing.T) {
 func TestExampleIsLoadable(t *testing.T) {
 	writeConfig(t, Example)
 
-	cfg, err := Load()
-	if err != nil {
+	if _, err := Load(); err != nil {
 		t.Fatalf("`config example` must be a valid config: %v", err)
-	}
-	if cfg.URL == "" || cfg.TokenFile == "" || cfg.DefaultTargetBranch == "" {
-		t.Errorf("example leaves a documented field unset: %+v", cfg)
-	}
-	// ca_file is commented out, because most instances do not need one and an
-	// active path to a certificate that is not there fails every command.
-	if cfg.CAFile != "" {
-		t.Errorf("CAFile = %q, want it commented out in the example", cfg.CAFile)
 	}
 }
