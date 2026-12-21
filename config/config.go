@@ -5,6 +5,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -167,7 +168,30 @@ func Load() (*Config, error) {
 		}
 		return nil, fmt.Errorf("%w: %s, or set BBKT_URL", ErrNoURL, next)
 	}
+	if err := checkURL(cfg.URL, cfg.Sources.URL); err != nil {
+		return nil, err
+	}
 	return cfg, nil
+}
+
+// checkURL refuses a url that cannot name an instance: one with no http or
+// https scheme, or no host. Without the check, Go's HTTP client answers the
+// first request with its own words for the scheme, which name neither the
+// setting nor the fix.
+func checkURL(raw, source string) error {
+	parsed, err := url.Parse(raw)
+	if err == nil && (parsed.Scheme == "https" || parsed.Scheme == "http") && parsed.Host != "" {
+		return nil
+	}
+	fix := "fix it with `bbkt config edit`, or set BBKT_URL"
+	if source == "$BBKT_URL" {
+		fix = "fix BBKT_URL"
+	}
+	// A bare host:port parses as a scheme, so the missing separator is the test.
+	if !strings.Contains(raw, "://") {
+		return fmt.Errorf("url %q in %s needs a scheme, such as https://%s; %s", raw, source, raw, fix)
+	}
+	return fmt.Errorf("url %q in %s is not an http or https address, such as %s; %s", raw, source, URLPlaceholder, fix)
 }
 
 // Token is a resolved access token and the input that supplied it, so

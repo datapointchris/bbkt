@@ -107,6 +107,18 @@ func TestResolveWithoutFile(t *testing.T) {
 	}
 }
 
+// A url with no scheme resolves, so config show can describe it, and Load
+// refuses it before any request can fail on it.
+func TestLoadRefusesAURLWithNoScheme(t *testing.T) {
+	writeConfig(t, "url = \"bitbucket.corp\"\n")
+	if _, err := Resolve(); err != nil {
+		t.Fatalf("Resolve: %v, want the url resolved as written", err)
+	}
+	if _, err := Load(); err == nil {
+		t.Error("Load accepted url bitbucket.corp, want a refusal")
+	}
+}
+
 func TestTokenPrefersEnvironment(t *testing.T) {
 	writeConfig(t, "url = \"https://x\"\ntoken_file = \"/nonexistent/token\"\n")
 	t.Setenv("BBKT_TOKEN", "  from-env\n")
