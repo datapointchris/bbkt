@@ -174,11 +174,18 @@ func placeOf(a *bitbucket.Anchor) string {
 // those.
 var sides = map[string]string{"new": bitbucket.FileTo, "old": bitbucket.FileFrom}
 
+// sideOf is the --side word for an anchor's fileType, read back from sides. A
+// line anchor with no fileType counts in the new file, as Bitbucket reads one.
 func sideOf(fileType string) string {
-	if fileType == bitbucket.FileFrom {
-		return "old"
+	if fileType == "" {
+		fileType = bitbucket.FileTo
 	}
-	return "new"
+	for word, t := range sides {
+		if t == fileType {
+			return word
+		}
+	}
+	return fileType
 }
 
 var (
@@ -253,7 +260,7 @@ var prCommentCreateCmd = &cobra.Command{
 			anchor, lineText, err = client.ResolveAnchor(ctx, repo, id, filePath, createCommentLine, fileType)
 			var notInDiff *bitbucket.LineNotInDiffError
 			if errors.As(err, &notInDiff) {
-				return lineNotInDiff(id, filePath, createCommentSide, notInDiff)
+				return lineNotInDiff(id, filePath, fileType, notInDiff)
 			}
 			var notChanged *bitbucket.PathNotChangedError
 			if errors.As(err, &notChanged) {
@@ -288,8 +295,9 @@ var prCommentCreateCmd = &cobra.Command{
 // comment on: see the diff, try the other side, or comment on the file. A line
 // past where Bitbucket cut the diff short is on neither side, so the other
 // side is not offered.
-func lineNotInDiff(id int, filePath, side string, e *bitbucket.LineNotInDiffError) error {
+func lineNotInDiff(id int, filePath, fileType string, e *bitbucket.LineNotInDiffError) error {
 	line := e.Line
+	side := sideOf(fileType)
 	if e.Truncated {
 		return fmt.Errorf("the diff Bitbucket returns for %s in #%d stops before line %d on the %s side\n"+
 			"  Bitbucket caps the lines a diff returns, and this file's diff reaches the cap\n"+
@@ -297,9 +305,10 @@ func lineNotInDiff(id int, filePath, side string, e *bitbucket.LineNotInDiffErro
 			"  Drop --line to comment on the whole file",
 			filePath, id, line, side, viewCommand(id))
 	}
-	otherSide := "A removed line is numbered on the old side: --side old"
-	if side == "old" {
-		otherSide = "An added line is numbered on the new side: drop --side old"
+	old := sideOf(bitbucket.FileFrom)
+	otherSide := fmt.Sprintf("A removed line is numbered on the %s side: --side %s", old, old)
+	if fileType == bitbucket.FileFrom {
+		otherSide = fmt.Sprintf("An added line is numbered on the %s side: drop --side %s", sideOf(bitbucket.FileTo), old)
 	}
 	return fmt.Errorf("line %d of %s is not in #%d's diff on the %s side\n"+
 		"  Bitbucket draws a line comment only on a line its diff shows\n"+
