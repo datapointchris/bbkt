@@ -8,8 +8,10 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -118,7 +120,11 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return err
+		// When the caller canceled, the stop was asked for, so it is no fault of the instance.
+		if ctx.Err() != nil {
+			return err
+		}
+		return &UnreachableError{URL: c.baseURL, Reason: unreachableReason(err, c.http.Timeout), Err: err}
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -141,6 +147,50 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		return nil
 	}
 	return json.Unmarshal(payload, out)
+}
+
+// UnreachableError is a request that never got an answer from the instance:
+// the connection, the name lookup, TLS or the wait failed. URL is the
+// instance's base URL rather than the endpoint's, since the base URL is what a
+// person configured and can fix.
+type UnreachableError struct {
+	URL    string
+	Reason string
+	Err    error
+}
+
+// Error names the instance and the reason in words.
+func (e *UnreachableError) Error() string {
+	return fmt.Sprintf("cannot reach %s (%s)", e.URL, e.Reason)
+}
+
+// Unwrap returns the HTTP client's own error.
+func (e *UnreachableError) Unwrap() error { return e.Err }
+
+// unreachableReason reads the cause at the bottom of a transport failure. Go
+// wraps it in the method, the full endpoint URL and the dial address, none of
+// which says what went wrong.
+func unreachableReason(err error, timeout time.Duration) string {
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		if dnsErr.IsNotFound {
+			return "no such host"
+		}
+		return dnsErr.Err
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return fmt.Sprintf("no answer within %s", timeout)
+	}
+	var sysErr *os.SyscallError
+	if errors.As(err, &sysErr) {
+		return sysErr.Err.Error()
+	}
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		return urlErr.Err.Error()
+	}
+	return err.Error()
 }
 
 func firstErrorMessage(payload []byte) string {

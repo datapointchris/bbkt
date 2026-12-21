@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
+	"github.com/datapointchris/bbkt/bitbucket"
 	"github.com/datapointchris/bbkt/config"
 )
 
@@ -419,7 +421,11 @@ func runConfigCheck(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	user, err := client.Whoami(cmd.Context())
-	if err != nil {
+	var unreachable *bitbucket.UnreachableError
+	switch {
+	case errors.As(err, &unreachable):
+		return err // it names the url already
+	case err != nil:
 		return fmt.Errorf("reaching %s: %w", cfg.URL, err)
 	}
 

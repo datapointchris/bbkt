@@ -75,8 +75,16 @@ func Execute() {
 // run drives root through goclikit's bootstrap and returns its error. Execute
 // exits, so a test calls run instead, with the version check suppressed, to read
 // the error.
+//
+// When the instance could not be reached, the error gains the command that
+// shows the url and where it came from, once for every command.
 func run(root *cobra.Command, config autoupdate.Config) error {
-	return goclikit.Execute(context.Background(), root, config, goclikit.WithNotFound(notFound))
+	err := goclikit.Execute(context.Background(), root, config, goclikit.WithNotFound(notFound))
+	var unreachable *bitbucket.UnreachableError
+	if errors.As(err, &unreachable) && !errors.Is(err, goclikit.ErrReported) {
+		return fmt.Errorf("%w; check the url with bbkt config show", err)
+	}
+	return err
 }
 
 // Command groups keep the help readable as verbs accumulate: a flat list mixes

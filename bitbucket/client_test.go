@@ -24,6 +24,22 @@ func newTestClient(t *testing.T, handler http.Handler) (*Client, *httptest.Serve
 	return client, server
 }
 
+// An instance that refuses the connection is named by its base URL and the
+// reason alone, not by Go's request line and dial address.
+func TestAnUnreachableInstanceIsNamedWithTheReason(t *testing.T) {
+	client, err := NewClient(Options{BaseURL: "http://127.0.0.1:9", Token: "unused"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var unreachable *UnreachableError
+	if _, err := client.Whoami(t.Context()); !errors.As(err, &unreachable) {
+		t.Fatalf("Whoami error = %v, want an UnreachableError", err)
+	}
+	if unreachable.URL != "http://127.0.0.1:9" || unreachable.Reason != "connection refused" {
+		t.Errorf("URL, Reason = %q, %q; want the base URL and connection refused", unreachable.URL, unreachable.Reason)
+	}
+}
+
 func TestListPullRequestsPaginates(t *testing.T) {
 	var seenStarts []string
 	mux := http.NewServeMux()
