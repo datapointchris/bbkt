@@ -71,7 +71,7 @@ func pullRequestForCurrentBranch(ctx context.Context, client *bitbucket.Client, 
 	// Every open pull request, because the one for this branch could be any of
 	// them and no row count would reliably reach it. That is what an unset
 	// Limit asks for; truncation cannot happen, so the flag is discarded.
-	prs, _, err := client.ListPullRequests(ctx, repo, bitbucket.ListOptions{State: "OPEN"})
+	prs, _, err := client.ListPullRequests(ctx, repo, bitbucket.ListOptions{State: bitbucket.StateOpen})
 	if err != nil {
 		return nil, err
 	}

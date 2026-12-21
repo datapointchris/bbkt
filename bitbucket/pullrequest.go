@@ -10,6 +10,30 @@ import (
 	"time"
 )
 
+// The states a pull request listing filters on. StateAll is not a state a pull
+// request holds, but the word a listing takes for every state.
+const (
+	StateOpen     = "OPEN"
+	StateMerged   = "MERGED"
+	StateDeclined = "DECLINED"
+	StateAll      = "ALL"
+)
+
+// ListStates is every word a pull request listing takes as its state, in the
+// order help text names them.
+var ListStates = []string{StateOpen, StateMerged, StateDeclined, StateAll}
+
+// The review statuses a participant sets on a pull request.
+const (
+	StatusApproved   = "APPROVED"
+	StatusUnapproved = "UNAPPROVED"
+	StatusNeedsWork  = "NEEDS_WORK"
+)
+
+// RoleAuthor is the participant role that narrows a listing to the pull
+// requests the authenticated user opened.
+const RoleAuthor = "AUTHOR"
+
 // User is a Bitbucket account. Name is the slug the API addresses it by.
 type User struct {
 	Name         string `json:"name"`

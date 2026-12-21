@@ -77,7 +77,7 @@ var prListCmd = &cobra.Command{
 		case listReviewing:
 			prs, truncated, err = client.ListInbox(ctx, &listLimit)
 		case listMine:
-			prs, truncated, err = client.ListDashboard(ctx, listState, "AUTHOR", &listLimit)
+			prs, truncated, err = client.ListDashboard(ctx, listState, bitbucket.RoleAuthor, &listLimit)
 		default:
 			var repo bitbucket.Repo
 			repo, err = resolveRepo(ctx)
@@ -156,20 +156,29 @@ func noPullRequests(state string, mine bool) string {
 // pull requests: --mine for the ones you authored, and otherwise the repository
 // the run read. A listing that already asked for every state has none.
 func everyStateCommand(state string, mine bool) (string, bool) {
-	if strings.EqualFold(state, "ALL") {
+	if strings.EqualFold(state, bitbucket.StateAll) {
 		return "", false
 	}
 	scope := repoFlags()
 	if mine {
 		scope = " --mine"
 	}
-	return "bbkt pr list" + scope + " --state ALL", true
+	return "bbkt pr list" + scope + " --state " + bitbucket.StateAll, true
+}
+
+// orList joins words as a sentence offers a choice: "a, b, or c".
+func orList(words []string) string {
+	if len(words) < 2 {
+		return strings.Join(words, "")
+	}
+	return strings.Join(words[:len(words)-1], ", ") + ", or " + words[len(words)-1]
 }
 
 func init() {
 	prListCmd.Flags().BoolVar(&listJSON, "json", false, "output pull requests as JSON to stdout")
 	prListCmd.Flags().IntVarP(&listLimit, "limit", "n", 25, "maximum number of pull requests to show")
-	prListCmd.Flags().StringVarP(&listState, "state", "s", "OPEN", "OPEN, MERGED, DECLINED, or ALL; not with --reviewing, which lists open only")
+	prListCmd.Flags().StringVarP(&listState, "state", "s", bitbucket.StateOpen,
+		orList(bitbucket.ListStates)+"; not with --reviewing, which lists open only")
 	prListCmd.Flags().BoolVar(&listReviewing, "reviewing", false, "pull requests awaiting your review, across every repository")
 	prListCmd.Flags().BoolVar(&listMine, "mine", false, "pull requests you authored, across every repository")
 }

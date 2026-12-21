@@ -62,7 +62,7 @@ var prViewCmd = &cobra.Command{
 			for _, r := range pr.Reviewers {
 				status := r.Status
 				if status == "" {
-					status = "UNAPPROVED"
+					status = bitbucket.StatusUnapproved
 				}
 				writef(table, "%s\t%s\n", r.User.Name, status)
 			}

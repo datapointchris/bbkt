@@ -3,6 +3,8 @@ package cmd
 import (
 	"github.com/datapointchris/goclikit"
 	"github.com/spf13/cobra"
+
+	"github.com/datapointchris/bbkt/bitbucket"
 )
 
 // Verb groups within `pr`: reading is safe and browsing-shaped, acting changes
@@ -54,9 +56,9 @@ func init() {
 		prOpenCmd,
 		prCommentCmd,
 		prCreateCmd,
-		reviewCommand("approve", "Approve a pull request", "APPROVED"),
-		reviewCommand("unapprove", "Withdraw approval from a pull request", "UNAPPROVED"),
-		reviewCommand("needs-work", "Mark a pull request as needing work", "NEEDS_WORK"),
+		reviewCommand("approve", "Approve a pull request", bitbucket.StatusApproved),
+		reviewCommand("unapprove", "Withdraw approval from a pull request", bitbucket.StatusUnapproved),
+		reviewCommand("needs-work", "Mark a pull request as needing work", bitbucket.StatusNeedsWork),
 		prMergeCmd,
 	)
 	goclikit.WithRecoveryHints(prCmd, prRecoveryHints...)
