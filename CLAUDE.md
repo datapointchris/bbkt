@@ -44,6 +44,26 @@ reference prints real example payloads, a string `path` among them:
   `/approve`. The current user comes from the `X-AUSERNAME` response header —
   REST 1.0 has no `/myself` endpoint.
 
+## Where effects leave the process
+
+Each external effect has one door, and every caller goes through it. A new call
+to the same program or endpoint uses that door, so a timeout, an error's wording
+or a test stub is added once.
+
+- **HTTP to Bitbucket**: `Client.do` in `bitbucket/client.go`. It sets the
+  token, reads the username header, and turns a failure into `APIError` or
+  `UnreachableError`.
+- **git**: `git` in `bitbucket/repo.go`, for the remote, the branch and the
+  worktree prefix.
+- **The editor**: `runEditor` in `cmd/editor.go`, on the controlling terminal.
+  `editorCommand` only looks the binary up.
+- **The browser**: `browse` in `cmd/pr_open.go`, which starts the opener and
+  does not wait for it.
+
+The three subprocesses run three ways. git's output is read, the editor holds
+the terminal in the foreground, and the opener is left running. So each program
+keeps its own door rather than sharing one subprocess helper.
+
 ## Tested against the published payloads
 
 `bitbucket/client_test.go` drives an `httptest` server with payloads built from
