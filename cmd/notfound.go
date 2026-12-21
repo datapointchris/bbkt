@@ -24,7 +24,8 @@ func notFound(err error) (string, bool) {
 	return apiErr.Message, true
 }
 
-// prRecoveryHints are the commands a not-found under `pr` names.
+// prRecoveryHints are the commands a not-found under `pr` names. The comment
+// namespace builds its own hints from these.
 //
 // They sit on `pr` rather than on the root because `config` is the other half
 // of this tool and takes no id — a config failure pointed at `bbkt pr list`

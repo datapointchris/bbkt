@@ -48,13 +48,11 @@ func init() {
 	goclikit.WithRecoveryHints(prCommentCmd, prCommentRecoveryHints...)
 }
 
-// prCommentRecoveryHints replace pr's own under comment, because a 404 here
-// can be the comment a reply answers as well as the pull request.
-var prCommentRecoveryHints = []string{
-	"List the pull requests you can see: bbkt pr list",
-	"List a pull request's comments and their ids: bbkt pr comment list <id>",
-	"Check which account the token authenticates as: bbkt config check",
-}
+// prCommentRecoveryHints are pr's own with one more after the pull request
+// list, because a 404 here can be the comment a reply answers as well as the
+// pull request.
+var prCommentRecoveryHints = slices.Insert(slices.Clone(prRecoveryHints), 1,
+	"List a pull request's comments and their ids: bbkt pr comment list <id>")
 
 var commentListJSON bool
 
