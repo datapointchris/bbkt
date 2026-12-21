@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -18,7 +19,8 @@ var prViewCmd = &cobra.Command{
 	Long: "Shows title, branches, reviewers, and approval state.\n\n" +
 		"The diff is deliberately not fetched — `git diff origin/target...origin/source`\n" +
 		"renders the same merge-base diff Bitbucket's web view shows, locally and without\n" +
-		"the API. The command is printed ready to paste, on the remote --remote names.",
+		"the API. The command is printed ready to paste, on the remote --remote names,\n" +
+		"with a branch name single-quoted where it holds a character the shell reads.",
 	Example: "  bbkt pr view 42\n" +
 		"  bbkt pr view 42 --json",
 	Args: cobra.ExactArgs(1),
@@ -78,10 +80,32 @@ var prViewCmd = &cobra.Command{
 		// The merge-base diff is what Bitbucket's web view renders, and git produces it
 		// locally without touching the API.
 		target, source := diffRefs(remoteName, pr)
-		writef(out, "\ndiff: git diff %s...%s\n", target, source)
+		writef(out, "\ndiff: git diff %s...%s\n", shellWord(target), shellWord(source))
 		return nil
 	},
 }
+
+// shellWord writes s as one shell word that a paste runs as written. A branch
+// name comes from the server, and git allows $, `, ;, | and parentheses in one,
+// so a name holding anything outside the plain set is single-quoted, with an
+// embedded quote written as '\”. A plain name stays bare, so the common line
+// reads as the git command it is.
+func shellWord(s string) string {
+	plain := s != ""
+	for _, r := range s {
+		if !strings.ContainsRune(shellPlain, r) {
+			plain = false
+			break
+		}
+	}
+	if plain {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// shellPlain is every character a POSIX shell reads literally outside quotes.
+const shellPlain = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/@%+=:,-"
 
 // diffRefs names the remote-tracking refs of a pull request's target and source
 // branches on remote, the pair `git diff target...source` takes.

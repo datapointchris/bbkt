@@ -118,7 +118,8 @@ bbkt has no diff command. Bitbucket's web view renders a merge-base diff, and gi
 that locally. A copy fetched over the API would be a worse version of what git already makes.
 `pr view` ends on the `git diff origin/<target>...origin/<source>` line for the branches the pull
 request uses, ready to paste. Its refs name the remote `--remote` picks, which is `origin` unless
-you name another.
+you name another. A branch name holding a character the shell reads, such as `$` or `;`, is
+single-quoted, so the paste runs git on that branch and nothing else.
 
 Three dots, not two. `origin/develop...HEAD` diffs from the **merge base**: what your branch adds
 since it diverged. Two dots (`origin/develop..HEAD`) compares the tips. Every commit that landed on

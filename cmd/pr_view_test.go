@@ -20,3 +20,17 @@ func TestTheDiffHintNamesBothBranchesOnTheChosenRemote(t *testing.T) {
 		t.Errorf("diffRefs = %q, %q; want upstream/develop, upstream/feature/DATA-7_nulls", target, source)
 	}
 }
+
+// A branch name is the server's text, and git allows shell syntax in one, so
+// the pasted diff line must carry it as one inert word.
+func TestABranchNameHoldingShellSyntaxIsQuotedAsOneWord(t *testing.T) {
+	for name, want := range map[string]string{
+		"origin/feature/DATA-7_nulls": "origin/feature/DATA-7_nulls",
+		"origin/x$(touch${IFS}p)":     "'origin/x$(touch${IFS}p)'",
+		"origin/it's;id":              `'origin/it'\''s;id'`,
+	} {
+		if got := shellWord(name); got != want {
+			t.Errorf("shellWord(%q) = %s, want %s", name, got, want)
+		}
+	}
+}
