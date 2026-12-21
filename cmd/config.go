@@ -69,7 +69,7 @@ var configPathCmd = &cobra.Command{
 
 Naming one prints it bare, for shell substitution:
   chmod 600 "$(bbkt config path token)"`,
-	Args:      cobra.MaximumNArgs(1),
+	Args:      cobra.MatchAll(cobra.MaximumNArgs(1), cobra.OnlyValidArgs),
 	ValidArgs: []string{"config", "token"},
 	RunE:      runConfigPath,
 }

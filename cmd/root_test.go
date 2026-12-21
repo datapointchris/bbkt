@@ -46,6 +46,7 @@ func TestAnUnknownVerbIsRefusedWhateverFollowsIt(t *testing.T) {
 		{"pr", "bogus", "--help"},
 		{"config", "bogus", "--json"},
 		{"config", "bogus", "--help"},
+		{"config", "path", "bogus"},
 	} {
 		if err := runLine(t, args...); !errors.Is(err, goclikit.ErrUsage) {
 			t.Errorf("%v answered %v, want a usage error", args, err)
