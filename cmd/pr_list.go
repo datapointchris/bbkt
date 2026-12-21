@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/datapointchris/goclikit"
@@ -112,22 +113,18 @@ var prListCmd = &cobra.Command{
 			return nil
 		}
 
+		columns := prListColumns(crossRepo)
+		cells := make([]string, len(columns))
 		table := newTable(cmd.OutOrStdout())
-		if crossRepo {
-			writef(table, "ID\tREPO\tTITLE\tAUTHOR\tAPPROVALS\tBRANCH\n")
-		} else {
-			writef(table, "ID\tTITLE\tAUTHOR\tAPPROVALS\tBRANCH\n")
+		for i, c := range columns {
+			cells[i] = c.header
 		}
+		writef(table, "%s\n", strings.Join(cells, "\t"))
 		for _, pr := range prs {
-			approved, total := pr.ApprovalCount()
-			approvals := fmt.Sprintf("%d/%d", approved, total)
-			if crossRepo {
-				writef(table, "%d\t%s\t%s\t%s\t%s\t%s\n",
-					pr.ID, pr.Repo(), clip(pr.Title, titleWidth-repoColumnShare), pr.Author.User.Name, approvals, pr.FromRef.DisplayID)
-				continue
+			for i, c := range columns {
+				cells[i] = c.cell(pr)
 			}
-			writef(table, "%d\t%s\t%s\t%s\t%s\n",
-				pr.ID, clip(pr.Title, titleWidth), pr.Author.User.Name, approvals, pr.FromRef.DisplayID)
+			writef(table, "%s\n", strings.Join(cells, "\t"))
 		}
 		if err := table.Flush(); err != nil {
 			return err
@@ -143,6 +140,38 @@ var prListCmd = &cobra.Command{
 		}
 		return nil
 	},
+}
+
+// prListColumn is one column of the pr list table: its header and the cell it
+// shows for a pull request.
+type prListColumn struct {
+	header string
+	cell   func(bitbucket.PullRequest) string
+}
+
+// prListColumns is the one declaration of pr list's table. A cross-repo listing
+// adds REPO after ID, because a row's id belongs to its repository, and the
+// title gives up repoColumnShare of its width to it.
+func prListColumns(crossRepo bool) []prListColumn {
+	width := titleWidth
+	if crossRepo {
+		width -= repoColumnShare
+	}
+	columns := []prListColumn{
+		{"ID", func(pr bitbucket.PullRequest) string { return strconv.Itoa(pr.ID) }},
+		{"TITLE", func(pr bitbucket.PullRequest) string { return clip(pr.Title, width) }},
+		{"AUTHOR", func(pr bitbucket.PullRequest) string { return pr.Author.User.Name }},
+		{"APPROVALS", func(pr bitbucket.PullRequest) string {
+			approved, total := pr.ApprovalCount()
+			return fmt.Sprintf("%d/%d", approved, total)
+		}},
+		{"BRANCH", func(pr bitbucket.PullRequest) string { return pr.FromRef.DisplayID }},
+	}
+	if crossRepo {
+		repo := prListColumn{"REPO", func(pr bitbucket.PullRequest) string { return pr.Repo().String() }}
+		columns = slices.Insert(columns, 1, repo)
+	}
+	return columns
 }
 
 // noPullRequests names the command that widens the question. An empty listing
