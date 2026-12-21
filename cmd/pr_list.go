@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/datapointchris/goclikit"
@@ -48,6 +49,13 @@ var prListCmd = &cobra.Command{
 		if listReviewing && cmd.Flags().Changed("state") {
 			return goclikit.UsageError(fmt.Errorf(
 				"--state does not apply to --reviewing; Bitbucket's inbox lists open pull requests only"))
+		}
+		// Bitbucket answers a state it does not know with its own enum error
+		// and exit 1, so the word is checked here, in either case.
+		typed := listState
+		listState = strings.ToUpper(listState)
+		if !slices.Contains(bitbucket.ListStates, listState) {
+			return goclikit.UsageError(fmt.Errorf("--state takes %s, got %q", orList(bitbucket.ListStates), typed))
 		}
 		// Both answers to a --limit the command cannot use are given here,
 		// ahead of newClient. A negative is a typing mistake; a zero is a

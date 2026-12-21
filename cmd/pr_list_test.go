@@ -47,6 +47,17 @@ func TestANegativeLimitIsAUsageError(t *testing.T) {
 	}
 }
 
+// Bitbucket refuses a state it does not know with exit 1, so the word is
+// checked before any request, and a lowercase one is taken as its state.
+func TestTheStateIsCheckedBeforeAnyRequest(t *testing.T) {
+	if _, _, err := runPrList(t, 0, "bogus", false); !errors.Is(err, goclikit.ErrUsage) {
+		t.Errorf("--state bogus: err = %v, want ErrUsage", err)
+	}
+	if _, _, err := runPrList(t, 0, "merged", false); err != nil || listState != "MERGED" {
+		t.Errorf("--state merged: err = %v, state = %q, want nil and MERGED", err, listState)
+	}
+}
+
 // A cap of zero is a complete request whose answer is known, so it is answered
 // without a token or a git remote. Reaching either would turn a question that
 // cannot fail into an exit 1 for anyone outside a repository.

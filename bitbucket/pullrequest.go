@@ -165,10 +165,12 @@ func (c *Client) ListInbox(ctx context.Context, limit *int) ([]PullRequest, bool
 // ListDashboard returns pull requests across every repository the authenticated
 // user authored or reviews, and reports whether limit left rows behind.
 //
-// A nil limit returns every row; a limit of zero returns none.
+// A nil limit returns every row; a limit of zero returns none. StateAll is
+// sent as no state, because the dashboard's state parameter names only OPEN,
+// DECLINED and MERGED, and its absence is how the dashboard says every state.
 func (c *Client) ListDashboard(ctx context.Context, state string, role string, limit *int) ([]PullRequest, bool, error) {
 	q := url.Values{}
-	if state != "" {
+	if state != "" && state != StateAll {
 		q.Set("state", state)
 	}
 	if role != "" {
