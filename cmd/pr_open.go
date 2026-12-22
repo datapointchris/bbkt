@@ -7,6 +7,8 @@ import (
 	"runtime"
 
 	"github.com/spf13/cobra"
+
+	"github.com/datapointchris/bbkt/bitbucket"
 )
 
 var printOnly bool
@@ -31,11 +33,7 @@ var prOpenCmd = &cobra.Command{
 			return err
 		}
 
-		id, err := resolvePullRequestID(ctx, client, repo, args)
-		if err != nil {
-			return err
-		}
-		pr, err := client.GetPullRequest(ctx, repo, id)
+		pr, err := pullRequestToOpen(ctx, client, repo, args)
 		if err != nil {
 			return err
 		}
@@ -54,6 +52,19 @@ var prOpenCmd = &cobra.Command{
 		}
 		return nil
 	},
+}
+
+// pullRequestToOpen reads the pull request an id names. With no id it takes the
+// checked-out branch's from the listing, whose rows carry the browser link.
+func pullRequestToOpen(ctx context.Context, client *bitbucket.Client, repo bitbucket.Repo, args []string) (*bitbucket.PullRequest, error) {
+	if len(args) == 0 {
+		return pullRequestForCurrentBranch(ctx, client, repo)
+	}
+	id, err := resolvePullRequestID(ctx, client, repo, args)
+	if err != nil {
+		return nil, err
+	}
+	return client.GetPullRequest(ctx, repo, id)
 }
 
 func browse(ctx context.Context, url string) error {
