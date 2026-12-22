@@ -96,7 +96,8 @@ as on native Linux and macOS, which is why `pr open` tries `wslview` before
   `changesLimit`.
 - **Branch names containing underscores** break a Jira-key regex that ends in
   `\b` — `_` is a word character. `SplitIssueKey` relies on a greedy `\d+`
-  instead; `TestSplitIssueKey` pins it.
+  instead. The `bugfix/DATA-7_null_handling` case of `TestTitleFromBranch` in
+  `cmd/pr_create_test.go` pins it.
 
 ## Never write the breaking-change trailer in a commit message
 
