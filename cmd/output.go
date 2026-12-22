@@ -49,10 +49,15 @@ func wrapLine(line string, width int) []string {
 	lead := line[:len(line)-len(body)]
 	room := width - utf8.RuneCountInString(lead)
 	var pieces []string
-	for room > 0 && utf8.RuneCountInString(body) > room {
+	for room > 0 {
 		// The prefix holds room+1 runes, so a space just past the room still
-		// ends a piece that fills it.
-		cut := strings.LastIndexByte(string([]rune(body)[:room+1]), ' ')
+		// ends a piece that fills it. Counting stops there, because counting the
+		// whole rest of the line for each piece costs the square of its length.
+		prefix, overflows := firstRunes(body, room+1)
+		if !overflows {
+			break
+		}
+		cut := strings.LastIndexByte(prefix, ' ')
 		if cut <= 0 {
 			cut = strings.IndexByte(body, ' ')
 			if cut < 0 {
@@ -66,6 +71,18 @@ func wrapLine(line string, width int) []string {
 		return pieces
 	}
 	return append(pieces, lead+body)
+}
+
+// firstRunes returns the first n runes of s, and reports whether s holds that
+// many. It reads no further into s than those runes.
+func firstRunes(s string, n int) (string, bool) {
+	for i := range s {
+		if n == 0 {
+			return s[:i], true
+		}
+		n--
+	}
+	return s, n == 0
 }
 
 // clip truncates to width, because a wrapped row is two rows and a table of
