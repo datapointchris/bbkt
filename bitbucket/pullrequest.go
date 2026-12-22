@@ -2,7 +2,6 @@ package bitbucket
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -179,18 +178,14 @@ func (c *Client) ListDashboard(ctx context.Context, state string, role string, l
 	return c.collectPullRequests(ctx, "/dashboard/pull-requests", q, limit)
 }
 
-// collectPullRequests decodes each page into one slice, stopping at the limit.
+// collectPullRequests gathers each page into one slice, stopping at the limit.
 //
 // The slice starts empty rather than nil, because a nil one marshals to JSON's
 // null and a caller's `jq '.[]'` cannot iterate that. A list read answers with a
 // list whether or not it found anything.
 func (c *Client) collectPullRequests(ctx context.Context, path string, q url.Values, limit *int) ([]PullRequest, bool, error) {
 	out := []PullRequest{}
-	truncated, err := c.paged(ctx, path, q, limit, func(raw json.RawMessage) (int, int, error) {
-		var batch []PullRequest
-		if err := json.Unmarshal(raw, &batch); err != nil {
-			return 0, 0, err
-		}
+	truncated, err := paged(ctx, c, path, q, limit, func(batch []PullRequest) int {
 		kept := 0
 		for _, pr := range batch {
 			if limit != nil && len(out) >= *limit {
@@ -199,7 +194,7 @@ func (c *Client) collectPullRequests(ctx context.Context, path string, q url.Val
 			out = append(out, pr)
 			kept++
 		}
-		return len(batch), kept, nil
+		return kept
 	})
 	return out, truncated, err
 }

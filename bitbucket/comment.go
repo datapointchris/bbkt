@@ -108,11 +108,7 @@ type commentActivity struct {
 func (c *Client) ListCommentThreads(ctx context.Context, r Repo, id int) ([]Comment, error) {
 	var candidates []Comment
 	path := fmt.Sprintf("%s/%d/activities", prPath(r), id)
-	_, err := c.paged(ctx, path, nil, nil, func(raw json.RawMessage) (int, int, error) {
-		var batch []commentActivity
-		if err := json.Unmarshal(raw, &batch); err != nil {
-			return 0, 0, err
-		}
+	_, err := paged(ctx, c, path, nil, nil, func(batch []commentActivity) int {
 		for _, a := range batch {
 			if a.Action != "COMMENTED" || a.Comment == nil {
 				continue
@@ -123,7 +119,7 @@ func (c *Client) ListCommentThreads(ctx context.Context, r Repo, id int) ([]Comm
 			}
 			candidates = append(candidates, comment)
 		}
-		return len(batch), len(batch), nil
+		return len(batch)
 	})
 	if err != nil {
 		return nil, err
@@ -239,15 +235,12 @@ const changesLimit = 1000
 // fileChange finds the change a pull request makes to path, matching either
 // its current path or, for a move or copy, the one it had before.
 func (c *Client) fileChange(ctx context.Context, r Repo, id int, path string) (*change, error) {
-	var p page
+	var p page[change]
 	q := url.Values{"limit": []string{strconv.Itoa(changesLimit)}, "withComments": []string{"false"}}
 	if err := c.do(ctx, http.MethodGet, fmt.Sprintf("%s/%d/changes", prPath(r), id), q, nil, &p); err != nil {
 		return nil, err
 	}
-	var changes []change
-	if err := json.Unmarshal(p.Values, &changes); err != nil {
-		return nil, err
-	}
+	changes := p.Values
 	changed := make([]string, 0, len(changes))
 	for i := range changes {
 		if string(changes[i].Path) == path || string(changes[i].SrcPath) == path {

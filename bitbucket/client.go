@@ -205,12 +205,14 @@ func firstErrorMessage(payload []byte) string {
 	return strings.TrimSpace(string(payload))
 }
 
-type page struct {
-	Size          int             `json:"size"`
-	Limit         int             `json:"limit"`
-	IsLastPage    bool            `json:"isLastPage"`
-	NextPageStart int             `json:"nextPageStart"`
-	Values        json.RawMessage `json:"values"`
+// page is one page of a listing whose rows are T. The rows decode with the
+// envelope around them, so a page's bytes are parsed once.
+type page[T any] struct {
+	Size          int  `json:"size"`
+	Limit         int  `json:"limit"`
+	IsLastPage    bool `json:"isLastPage"`
+	NextPageStart int  `json:"nextPageStart"`
+	Values        []T  `json:"values"`
 }
 
 // paged walks Bitbucket's start/limit pagination and reports whether rows were
@@ -227,14 +229,15 @@ type page struct {
 // cannot tell a full page from the end of the data, and re-deriving it from the
 // row count is wrong in exactly the case where the count equals the limit.
 //
-// collect reports how many rows the page held and how many it kept, which are
-// different on the page the limit lands in the middle of.
-func (c *Client) paged(
+// collect takes a page's rows and reports how many it kept, which is fewer than
+// the page held on the page the limit lands in the middle of.
+func paged[T any](
 	ctx context.Context,
+	c *Client,
 	path string,
 	query url.Values,
 	limit *int,
-	collect func(json.RawMessage) (held, kept int, err error),
+	collect func(rows []T) (kept int),
 ) (bool, error) {
 	if limit != nil && *limit <= 0 {
 		return false, nil
@@ -253,14 +256,11 @@ func (c *Client) paged(
 		query.Set("start", strconv.Itoa(start))
 		query.Set("limit", strconv.Itoa(pageSize))
 
-		var p page
+		var p page[T]
 		if err := c.do(ctx, http.MethodGet, path, query, nil, &p); err != nil {
 			return false, err
 		}
-		held, kept, err := collect(p.Values)
-		if err != nil {
-			return false, err
-		}
+		held, kept := len(p.Values), collect(p.Values)
 		got += kept
 
 		if limit != nil && got >= *limit {
