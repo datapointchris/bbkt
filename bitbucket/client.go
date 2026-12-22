@@ -215,6 +215,11 @@ type page[T any] struct {
 	Values        []T  `json:"values"`
 }
 
+// listingPageSize is how many rows a walk asks for in each request. Pages are
+// read one after another, so a small one costs a round trip for every few rows.
+// An instance may cap a page lower, and the walk follows the pages it returns.
+const listingPageSize = 1000
+
 // paged walks Bitbucket's start/limit pagination and reports whether rows were
 // left behind.
 //
@@ -245,7 +250,7 @@ func paged[T any](
 	if query == nil {
 		query = url.Values{}
 	}
-	pageSize := 25
+	pageSize := listingPageSize
 	if limit != nil && *limit < pageSize {
 		pageSize = *limit
 	}
