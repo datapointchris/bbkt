@@ -93,9 +93,8 @@ func TestListPullRequestsPaginates(t *testing.T) {
 // writes it. Reading that as "no rows" is invisible in Go: the compiler sees a
 // well-typed call and no site reads as changed.
 //
-// This is the shape that broke pr approve, pr unapprove, pr needs-work and the
-// no-id forms of pr merge and pr open, all of which find their pull request by
-// listing every open one and matching the branch.
+// A pr verb whose id is optional depends on it when run without one, because it
+// finds the branch's pull request in a listing that sets no Limit.
 func TestAnOmittedLimitReturnsEveryRow(t *testing.T) {
 	requests := 0
 	mux := http.NewServeMux()

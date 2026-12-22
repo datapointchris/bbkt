@@ -19,6 +19,12 @@ type Repo struct {
 // String writes the repository as PROJECT/slug, the form ParseSpec reads.
 func (r Repo) String() string { return r.Project + "/" + r.Slug }
 
+// Is reports whether both name one repository. Case is ignored, because an HTTP
+// clone URL writes the project key in lowercase and the API writes it in upper.
+func (r Repo) Is(other Repo) bool {
+	return strings.EqualFold(r.Project, other.Project) && strings.EqualFold(r.Slug, other.Slug)
+}
+
 // Bitbucket Data Center serves HTTP clones under /scm/ and SSH on port 7999.
 // An instance serving SSH on port 22 hands out git's scp form instead,
 // host:PROJECT/slug, which carries no scheme and no port. git reads a remote as

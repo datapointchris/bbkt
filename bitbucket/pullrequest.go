@@ -65,6 +65,9 @@ type RepoRef struct {
 	} `json:"project"`
 }
 
+// Repo names the same repository as a Repo.
+func (r RepoRef) Repo() Repo { return Repo{Project: r.Project.Key, Slug: r.Slug} }
+
 // PullRequest is one pull request. Version is the counter a merge must echo
 // back; the dates are milliseconds since the Unix epoch.
 type PullRequest struct {
@@ -101,7 +104,7 @@ func (p PullRequest) URL() string {
 // Repo reports the repository the pull request targets, which is the one that
 // owns it even when the source is a fork.
 func (p PullRequest) Repo() Repo {
-	return Repo{Project: p.ToRef.Repository.Project.Key, Slug: p.ToRef.Repository.Slug}
+	return p.ToRef.Repository.Repo()
 }
 
 // Updated reports when the pull request last changed.
@@ -133,10 +136,15 @@ func prPath(r Repo) string {
 // The pointer is what keeps those two answers apart. An int would spend its
 // zero on one of them, and whichever it spent would silently become the answer
 // for every caller that left the field out of a struct literal.
+//
+// SourceBranch, a bare branch name, keeps the pull requests opened from that
+// branch of the repository. Bitbucket reads it relative to the source, so the
+// listing holds pull requests into other repositories and none from a fork.
 type ListOptions struct {
-	State string
-	Role  string
-	Limit *int
+	State        string
+	Role         string
+	SourceBranch string
+	Limit        *int
 }
 
 // ListPullRequests returns pull requests for one repository, and reports
@@ -148,6 +156,10 @@ func (c *Client) ListPullRequests(ctx context.Context, r Repo, opts ListOptions)
 	}
 	if opts.Role != "" {
 		q.Set("role", opts.Role)
+	}
+	if opts.SourceBranch != "" {
+		q.Set("direction", "OUTGOING")
+		q.Set("at", "refs/heads/"+opts.SourceBranch)
 	}
 	return c.collectPullRequests(ctx, prPath(r), q, opts.Limit)
 }

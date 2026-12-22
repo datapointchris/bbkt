@@ -68,15 +68,19 @@ func pullRequestForCurrentBranch(ctx context.Context, client *bitbucket.Client, 
 	if err != nil {
 		return nil, fmt.Errorf("%w; give the pull request's id, which bbkt pr list prints", err)
 	}
-	// Every open pull request, because the one for this branch could be any of
-	// them and no row count would reliably reach it. That is what an unset
-	// Limit asks for; truncation cannot happen, so the flag is discarded.
-	prs, _, err := client.ListPullRequests(ctx, repo, bitbucket.ListOptions{State: bitbucket.StateOpen})
+	// Bitbucket narrows the listing to this branch, and an unset Limit reads
+	// every row of it. Truncation cannot happen, so the flag is discarded.
+	prs, _, err := client.ListPullRequests(ctx, repo, bitbucket.ListOptions{State: bitbucket.StateOpen, SourceBranch: branch})
 	if err != nil {
 		return nil, err
 	}
 	for i := range prs {
-		if prs[i].FromRef.DisplayID == branch {
+		// An id counts only within the repository its pull request targets, and
+		// this branch can be open against another one. The branch and its
+		// repository are checked too, because a listing that ignored the filter
+		// would read as a real answer and put a review on the wrong pull request.
+		from := prs[i].FromRef
+		if from.DisplayID == branch && from.Repository.Repo().Is(repo) && prs[i].Repo().Is(repo) {
 			return &prs[i], nil
 		}
 	}

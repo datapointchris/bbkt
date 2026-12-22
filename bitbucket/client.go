@@ -225,7 +225,7 @@ const listingPageSize = 1000
 //
 // A nil limit walks to the last page. That is how a caller says "every row",
 // and it is a separate answer from any number, because no number expresses it
-// and the caller that needs it — finding the pull request for a branch — has no
+// and a caller that needs it, such as reading every comment thread, has no
 // count it could pick. A limit of zero collects nothing and issues no request,
 // since asking the server for rows the caller does not want spends a round trip
 // on an answer that gets discarded.
