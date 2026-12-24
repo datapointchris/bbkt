@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:bbkt:pr-list:v1",
+  "title": "Bitbucket Data Center pull requests",
+  "description": "What `bbkt pr list --json` prints: one object per pull request, and [] where there are none. A bare listing answers for one repository, --reviewing for Bitbucket's inbox and --mine for its dashboard, each across every repository. Each object holds the fields bbkt reads from Bitbucket, under Bitbucket's own names. Every field is always present, and empty where Bitbucket left it out. The version is in the $id, because an array holds no schema_version.",
+  "type": "array",
+  "items": {"$ref": "#/definitions/pull_request"},
+  "definitions": {
+    "pull_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "version", "title", "description", "state", "open", "createdDate", "updatedDate",
+        "fromRef", "toRef", "author", "reviewers", "links"
+      ],
+      "properties": {
+        "id": {"description": "The pull request's number within the repository it targets.", "type": "integer", "minimum": 1},
+        "version": {"description": "Bitbucket's optimistic-concurrency counter, which a merge or update echoes back.", "type": "integer", "minimum": 0},
+        "title": {"type": "string"},
+        "description": {"description": "The description as markdown, and empty where it has none.", "type": "string"},
+        "state": {"enum": ["OPEN", "MERGED", "DECLINED"]},
+        "open": {"type": "boolean"},
+        "createdDate": {"description": "Milliseconds since the Unix epoch.", "type": "integer"},
+        "updatedDate": {"description": "Milliseconds since the Unix epoch.", "type": "integer"},
+        "fromRef": {"description": "The source branch, which holds the commits under review. Its repository differs from toRef's for a fork.", "$ref": "#/definitions/ref"},
+        "toRef": {"description": "The target branch, in the repository that owns the pull request.", "$ref": "#/definitions/ref"},
+        "author": {"$ref": "#/definitions/participant"},
+        "reviewers": {"type": "array", "items": {"$ref": "#/definitions/participant"}},
+        "links": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["self"],
+          "properties": {
+            "self": {
+              "description": "The pull request's browser links. The first is its page in the web view.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["href"],
+                "properties": {"href": {"type": "string"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "displayId", "latestCommit", "repository"],
+      "properties": {
+        "id": {"description": "The full ref, such as refs/heads/feature-ABC-123.", "type": "string"},
+        "displayId": {"description": "The bare branch name.", "type": "string"},
+        "latestCommit": {
+          "description": "The full id of the commit the branch points at. bbkt pr merge --head takes it, to merge only the head that was reviewed.",
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})?$"
+        },
+        "repository": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["slug", "project"],
+          "properties": {
+            "slug": {"type": "string"},
+            "project": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["key"],
+              "properties": {"key": {"type": "string"}}
+            }
+          }
+        }
+      }
+    },
+    "participant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["user", "role", "approved", "status"],
+      "properties": {
+        "user": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "displayName", "emailAddress"],
+          "properties": {
+            "name": {"description": "The account's slug, which the API addresses it by.", "type": "string"},
+            "displayName": {"type": "string"},
+            "emailAddress": {"type": "string"}
+          }
+        },
+        "role": {"description": "AUTHOR, REVIEWER or PARTICIPANT.", "type": "string"},
+        "approved": {"type": "boolean"},
+        "status": {"description": "APPROVED, UNAPPROVED or NEEDS_WORK.", "type": "string"}
+      }
+    }
+  }
+}

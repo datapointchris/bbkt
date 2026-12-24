@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"errors"
 	"go/ast"
 	"go/parser"
@@ -24,16 +25,26 @@ import (
 // os.Args, so the line goes there rather than through SetArgs.
 func runLine(t *testing.T, args ...string) error {
 	t.Helper()
+	_, err := runLineCapturingStdout(t, args...)
+	return err
+}
+
+// runLineCapturingStdout is runLine that also returns what the command printed
+// to stdout.
+func runLineCapturingStdout(t *testing.T, args ...string) (string, error) {
+	t.Helper()
 	original := os.Args
 	os.Args = append([]string{"bbkt"}, args...)
-	rootCmd.SetOut(io.Discard)
+	var stdout bytes.Buffer
+	rootCmd.SetOut(&stdout)
 	rootCmd.SetErr(io.Discard)
 	t.Cleanup(func() {
 		os.Args = original
 		rootCmd.SetOut(nil)
 		rootCmd.SetErr(nil)
 	})
-	return run(rootCmd, autoupdate.Config{Suppress: true})
+	err := run(rootCmd, autoupdate.Config{Suppress: true})
+	return stdout.String(), err
 }
 
 // Cobra parses a group's flags and answers --help before it validates the

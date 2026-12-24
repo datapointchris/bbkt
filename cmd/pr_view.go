@@ -12,6 +12,18 @@ import (
 
 var viewJSON bool
 
+// viewSchemaVersion is the schema_version pr view --json prints, and the const
+// in schemas/pr-view.schema.json. It moves when a field goes or changes meaning,
+// and stays when one is added.
+const viewSchemaVersion = 1
+
+// viewDocument is what pr view --json prints: the pull request's own fields,
+// with schema_version beside them.
+type viewDocument struct {
+	SchemaVersion int `json:"schema_version"`
+	*bitbucket.PullRequest
+}
+
 var prViewCmd = &cobra.Command{
 	Use:     "view <id>",
 	GroupID: groupRead,
@@ -45,7 +57,7 @@ var prViewCmd = &cobra.Command{
 		}
 
 		if viewJSON {
-			return emitJSON(cmd, pr)
+			return emitJSON(cmd, viewDocument{SchemaVersion: viewSchemaVersion, PullRequest: pr})
 		}
 
 		out := cmd.OutOrStdout()

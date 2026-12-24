@@ -78,6 +78,15 @@ live instance: the first one after a release is ordinary use. A payload it shows
 to differ from the reference is a bug, and its fix moves the fixture to the real
 shape.
 
+Each `--json` read has a JSON Schema file under `schemas/`. Programs that read
+bbkt validate against that file instead of guessing the shape.
+`TestEachJSONReadMatchesItsPublishedSchema` in `cmd/output_schema_test.go` runs
+each read against the reference payloads in `cmd/testdata/` and validates what
+it prints. When a change adds a field to an output type, it adds the field to
+the schema too. When a change removes a field or changes its meaning, it raises
+the schema's version. The version is the `$id`'s `vN`, and also
+`schema_version` where the document is an object.
+
 bbkt is installed with `go install …@latest`, which applies no ldflags, so
 `buildVersion` reads the module version from build info. It runs under WSL as well
 as on native Linux and macOS, which is why `pr open` tries `wslview` before
