@@ -1,0 +1,55 @@
+{
+  "properties": {
+    "key": "value"
+  },
+  "id": 1,
+  "version": 1,
+  "text": "A measured reply.",
+  "author": {
+    "name": "jcitizen",
+    "emailAddress": "jane@example.com",
+    "id": 101,
+    "displayName": "Jane Citizen",
+    "active": true,
+    "slug": "jcitizen",
+    "type": "NORMAL"
+  },
+  "createdDate": 1646171633190,
+  "updatedDate": 1646171633190,
+  "comments": [
+    {
+      "properties": {
+        "key": "value"
+      },
+      "id": 2,
+      "version": 1,
+      "text": "An insightful comment.",
+      "author": {
+        "name": "jcitizen",
+        "emailAddress": "jane@example.com",
+        "id": 101,
+        "displayName": "Jane Citizen",
+        "active": true,
+        "slug": "jcitizen",
+        "type": "NORMAL"
+      },
+      "createdDate": 1646171633188,
+      "updatedDate": 1646171633188,
+      "comments": [],
+      "tasks": [],
+      "severity": "NORMAL",
+      "state": "OPEN",
+      "permittedOperations": {
+        "editable": true,
+        "deletable": true
+      }
+    }
+  ],
+  "tasks": [],
+  "severity": "NORMAL",
+  "state": "OPEN",
+  "permittedOperations": {
+    "editable": true,
+    "deletable": true
+  }
+}

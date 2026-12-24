@@ -21,14 +21,42 @@ func TestEachJSONReadMatchesItsPublishedSchema(t *testing.T) {
 	}{
 		{"pr-list.schema.json", []string{"pr", "list", "--json", "-R", referenceRepo}, func() { listJSON = false }},
 		{"pr-view.schema.json", []string{"pr", "view", "101", "--json", "-R", referenceRepo}, func() { viewJSON = false }},
+		{
+			"pr-view.schema.json",
+			[]string{
+				"pr", "create", "--json", "-R", referenceRepo,
+				"--source", "feature-ABC-123", "--target", "master", "--title", "Talking Nerdy",
+			},
+			func() { createJSON, createSource, createTarget, createTitle = false, "", "", "" },
+		},
+		{
+			"pr-comment-list.schema.json",
+			[]string{"pr", "comment", "list", "101", "--json", "-R", referenceRepo},
+			func() { commentListJSON = false },
+		},
+		{
+			"pr-comment.schema.json",
+			[]string{"pr", "comment", "create", "101", "--body", "A measured reply.", "--json", "-R", referenceRepo},
+			func() { createCommentJSON, createCommentBody = false, "" },
+		},
+		{
+			"pr-comment.schema.json",
+			[]string{"pr", "comment", "reply", "101", "--to", "1", "--body", "A measured reply.", "--json", "-R", referenceRepo},
+			func() { replyCommentJSON, replyCommentBody, replyCommentTo = false, "", 0 },
+		},
+		{"config-show.schema.json", []string{"config", "show", "--json"}, func() { configJSON = false }},
 	} {
-		t.Run(read.schema, func(t *testing.T) {
+		t.Run(strings.Join(read.line[:3], " "), func(t *testing.T) {
 			serveReferencePullRequest(t)
 			t.Cleanup(read.reset)
 
 			stdout, err := runLineCapturingStdout(t, read.line...)
 			if err != nil {
 				t.Fatalf("bbkt %s: %v", strings.Join(read.line, " "), err)
+			}
+			// [] matches any array schema, and the server holds a row for every read.
+			if strings.TrimSpace(stdout) == "[]" {
+				t.Fatalf("bbkt %s printed no rows, so it proves nothing about their shape", strings.Join(read.line, " "))
 			}
 			printed, err := jsonschema.UnmarshalJSON(strings.NewReader(stdout))
 			if err != nil {

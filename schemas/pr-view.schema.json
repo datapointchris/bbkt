@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "urn:bbkt:pr-view:v1",
   "title": "One Bitbucket Data Center pull request",
-  "description": "What `bbkt pr view <id> --json` prints: the fields bbkt reads from Bitbucket's pull request, under Bitbucket's own names, with schema_version beside them. They are the fields of one object in `bbkt pr list --json`. Every field is always present, and empty where Bitbucket left it out.",
+  "description": "What `bbkt pr view <id> --json` prints, and `bbkt pr create --json` for the pull request it opened: the fields bbkt reads from Bitbucket's pull request, under Bitbucket's own names, with schema_version beside them. They are the fields of one object in `bbkt pr list --json`. Every field is always present, and empty where Bitbucket left it out.",
   "type": "object",
   "additionalProperties": false,
   "required": [

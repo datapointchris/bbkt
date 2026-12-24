@@ -75,9 +75,9 @@ git remote, `origin` unless `--remote` names another. These remote forms parse:
 
 Progress and confirmations go to stderr, so stdout carries only the answer, and a command's
 `--json` prints nothing else there. Each `--json` shape is a JSON Schema file under
-[`schemas/`](schemas/), named for the command that prints it. `--no-input` never prompts, and fails
-naming the flag that would have answered. Any partial command run with no arguments prints what
-comes next.
+[`schemas/`](schemas/). A file's description names every command that prints its shape.
+`--no-input` never prompts, and fails naming the flag that would have answered. Any partial command
+run with no arguments prints what comes next.
 
 `bbkt <command> --help` lists each command's flags and examples. The sections below say why each
 command works the way it does, and leave how to call it to the help.

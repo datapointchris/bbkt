@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:bbkt:config-show:v1",
+  "title": "Each setting bbkt resolved, and where each came from",
+  "description": "What `bbkt config show --json` prints. A setting's value can come from the config file or from a BBKT_* environment variable, and source says which won. The token itself is never printed, only where it was found.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "config_file", "config_exists", "settings", "token"],
+  "properties": {
+    "schema_version": {"description": "Moves when a field goes or changes meaning, and stays when one is added.", "const": 1},
+    "config_file": {"description": "The config file bbkt reads, whether or not it is there.", "type": "string"},
+    "config_exists": {"description": "False where only the environment supplies settings.", "type": "boolean"},
+    "settings": {
+      "description": "Each setting the config declares, in the order config show prints them.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "value", "source"],
+        "properties": {
+          "name": {"description": "The setting's key in the config file.", "type": "string"},
+          "value": {"description": "The value in use, and empty where nothing set it.", "type": "string"},
+          "source": {"description": "Where the value came from, in the words config show prints, such as config.toml or an environment variable's name.", "type": "string"}
+        }
+      }
+    },
+    "token": {
+      "description": "Where the token came from. Exactly one of source and error is present.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["found"],
+      "properties": {
+        "found": {"type": "boolean"},
+        "source": {"description": "Present where found is true: the environment variable or file that supplied the token.", "type": "string"},
+        "error": {"description": "Present where found is false: why no token could be read.", "type": "string"}
+      }
+    }
+  }
+}

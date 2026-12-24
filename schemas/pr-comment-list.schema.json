@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:bbkt:pr-comment-list:v1",
+  "title": "The comment threads on a Bitbucket Data Center pull request",
+  "description": "What `bbkt pr comment list <id> --json` prints: one object per thread, and [] where there are none. A thread is its first comment, with every reply nested under comments to any depth. Comments on the pull request itself come first, then file and line comments by path and line. The fields are Bitbucket's own names. Fields marked optional are absent where Bitbucket left them out. The version is in the $id, because an array holds no schema_version.",
+  "type": "array",
+  "items": {"$ref": "#/definitions/comment"},
+  "definitions": {
+    "comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "text", "author", "createdDate", "updatedDate", "comments"],
+      "properties": {
+        "id": {"type": "integer", "minimum": 1},
+        "version": {"description": "Bitbucket's optimistic-concurrency counter, which an edit or delete echoes back.", "type": "integer", "minimum": 0},
+        "text": {"description": "The comment as markdown.", "type": "string"},
+        "author": {"$ref": "#/definitions/user"},
+        "createdDate": {"description": "Milliseconds since the Unix epoch.", "type": "integer"},
+        "updatedDate": {"description": "Milliseconds since the Unix epoch.", "type": "integer"},
+        "severity": {"description": "Optional. NORMAL, or BLOCKER for a task.", "type": "string"},
+        "state": {"description": "Optional. OPEN, PENDING or RESOLVED.", "type": "string"},
+        "threadResolved": {"description": "Optional, and present only as true.", "type": "boolean"},
+        "anchor": {"description": "Optional. Where in the diff a file or line comment sits. A comment on the pull request itself has none.", "$ref": "#/definitions/anchor"},
+        "comments": {"description": "The replies, each a comment of this same shape.", "type": "array", "items": {"$ref": "#/definitions/comment"}}
+      }
+    },
+    "user": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "displayName", "emailAddress"],
+      "properties": {
+        "name": {"description": "The account's slug, which the API addresses it by.", "type": "string"},
+        "displayName": {"type": "string"},
+        "emailAddress": {"type": "string"}
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": {"description": "The file, from the repository root.", "type": "string"},
+        "srcPath": {"description": "Optional. The file's path before a rename.", "type": "string"},
+        "line": {"description": "Optional. The line, counted in the file fileType names. A file comment has none.", "type": "integer", "minimum": 1},
+        "lineType": {"description": "Optional. Whether the line was added, removed or left alone.", "enum": ["ADDED", "REMOVED", "CONTEXT"]},
+        "fileType": {"description": "Optional. FROM is the file before the pull request, where a removed line lives. TO is the file after it.", "enum": ["FROM", "TO"]},
+        "orphaned": {"description": "Optional, and present only as true: the line is gone from the pull request's current diff.", "type": "boolean"}
+      }
+    }
+  }
+}

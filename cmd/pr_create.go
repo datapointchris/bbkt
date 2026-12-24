@@ -94,7 +94,7 @@ var prCreateCmd = &cobra.Command{
 		}
 
 		if createJSON {
-			return emitJSON(cmd, pr)
+			return emitJSON(cmd, viewDocument{SchemaVersion: viewSchemaVersion, PullRequest: pr})
 		}
 		infof(cmd, "Created #%d  %s → %s", pr.ID, pr.FromRef.DisplayID, pr.ToRef.DisplayID)
 		outf(cmd, "%s", pr.URL())

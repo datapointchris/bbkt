@@ -288,6 +288,11 @@ func runConfigPath(cmd *cobra.Command, args []string) error {
 	return table.Flush()
 }
 
+// configShowSchemaVersion is the schema_version config show --json prints, and
+// the const in schemas/config-show.schema.json. It moves when a field goes or
+// changes meaning, and stays when one is added.
+const configShowSchemaVersion = 1
+
 type settingReport struct {
 	Name   string `json:"name"`
 	Value  string `json:"value"`
@@ -325,11 +330,12 @@ func runConfigShow(cmd *cobra.Command, args []string) error {
 
 	if configJSON {
 		return emitJSON(cmd, struct {
-			ConfigFile   string          `json:"config_file"`
-			ConfigExists bool            `json:"config_exists"`
-			Settings     []settingReport `json:"settings"`
-			Token        tokenReport     `json:"token"`
-		}{config.Path(), exists, settings, token})
+			SchemaVersion int             `json:"schema_version"`
+			ConfigFile    string          `json:"config_file"`
+			ConfigExists  bool            `json:"config_exists"`
+			Settings      []settingReport `json:"settings"`
+			Token         tokenReport     `json:"token"`
+		}{configShowSchemaVersion, config.Path(), exists, settings, token})
 	}
 
 	note := ""

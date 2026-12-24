@@ -12,13 +12,13 @@ import (
 
 var viewJSON bool
 
-// viewSchemaVersion is the schema_version pr view --json prints, and the const
-// in schemas/pr-view.schema.json. It moves when a field goes or changes meaning,
-// and stays when one is added.
+// viewSchemaVersion is the schema_version pr view and pr create print with
+// --json, and the const in schemas/pr-view.schema.json. It moves when a field
+// goes or changes meaning, and stays when one is added.
 const viewSchemaVersion = 1
 
-// viewDocument is what pr view --json prints: the pull request's own fields,
-// with schema_version beside them.
+// viewDocument is what pr view and pr create print with --json: the pull
+// request's own fields, with schema_version beside them.
 type viewDocument struct {
 	SchemaVersion int `json:"schema_version"`
 	*bitbucket.PullRequest

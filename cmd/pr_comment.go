@@ -604,10 +604,20 @@ func postComment(
 	}
 
 	if asJSON {
-		return emitJSON(cmd, created)
+		return emitJSON(cmd, commentDocument{SchemaVersion: commentSchemaVersion, Comment: created})
 	}
 	infof(cmd, "%s", posted(created))
 	return nil
+}
+
+// commentSchemaVersion is the schema_version pr comment create and reply print
+// with --json, and the const in schemas/pr-comment.schema.json. It moves when a
+// field goes or changes meaning, and stays when one is added.
+const commentSchemaVersion = 1
+
+type commentDocument struct {
+	SchemaVersion int `json:"schema_version"`
+	*bitbucket.Comment
 }
 
 func init() {
