@@ -4,10 +4,45 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/datapointchris/goclikit"
 )
+
+// A reviewer passes the head they read. A push after that read must refuse the
+// merge rather than land a commit nobody reviewed, and the head they read must
+// still merge.
+func TestAMergeLandsOnlyTheHeadTheCallerSaw(t *testing.T) {
+	const seen = "babecafebabecafebabecafebabecafebabecafe"
+	const moved = "8d51122def5632836d1cb1026e879069e10a1e13"
+	t.Run("the source branch moved", func(t *testing.T) {
+		server := serveReferencePullRequest(t)
+		t.Cleanup(func() { mergeYes, mergeHead = false, "" })
+
+		err := runLine(t, "pr", "merge", "101", "--yes", "--head", moved, "-R", referenceRepo)
+		if err == nil || errors.Is(err, goclikit.ErrUsage) {
+			t.Fatalf("pr merge answered %v, want a refusal", err)
+		}
+		if !strings.Contains(err.Error(), seen) || !strings.Contains(err.Error(), moved) {
+			t.Errorf("refusal %q does not name both commits", err)
+		}
+		if server.merged {
+			t.Error("pr merge sent the merge for a head the caller never saw")
+		}
+	})
+	t.Run("the source branch is where the caller saw it", func(t *testing.T) {
+		server := serveReferencePullRequest(t)
+		t.Cleanup(func() { mergeYes, mergeHead = false, "" })
+
+		if err := runLine(t, "pr", "merge", "101", "--yes", "--head", seen, "-R", referenceRepo); err != nil {
+			t.Fatalf("pr merge: %v", err)
+		}
+		if server.mergedVersion != "1" {
+			t.Errorf("merge sent version=%q, want the 1 the pull request holds", server.mergedVersion)
+		}
+	})
+}
 
 // Bitbucket's merge check is the gate between a conflicted or vetoed pull
 // request and a merge commit on the target branch. Each refusal it can give

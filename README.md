@@ -91,7 +91,7 @@ command works the way it does, and leave how to call it to the help.
 | Where is it in the web view | `pr open` | the pull request's own link |
 | What have reviewers said, and on which lines | `pr comment list` | the pull request's activity stream, threads nested |
 | Say something on a line, a file or a thread | `pr comment create`, `pr comment reply` | the pull request's own diff, to place the comment |
-| Can it merge, and merge it | `pr merge` | Bitbucket's merge checks, then the pull request's version |
+| Can it merge, and merge it | `pr merge` | Bitbucket's merge checks, then the pull request's version and head |
 | Which value is bbkt actually using | `config show` | `config.toml` and the `BBKT_*` environment |
 | Does the config reach Bitbucket | `config check` | the instance, signed in as you |
 
@@ -174,14 +174,26 @@ Without `--target`, the pull request goes to `default_target_branch` from the co
 Bitbucket records each of these as your participant status on the pull request. Each one replaces
 the status you set earlier, and everyone on the pull request sees it.
 
-## `pr merge` — Bitbucket's veto first, the version read last
+## `pr merge` — Bitbucket's veto first, then the head you reviewed
 
 Merge asks Bitbucket first whether the pull request can merge. Conflicts, unmet approval
 requirements and failed builds are refused with Bitbucket's own reasons, before anything is written.
 
-Then it reads the pull request's version. Bitbucket uses the version for optimistic concurrency, so
-a stale one fails rather than merging commits you never saw. The version is read immediately before
-the prompt and never kept between commands.
+Then it reads the pull request's version. Bitbucket uses the version for optimistic concurrency.
+When the pull request changes between that read and the merge, Bitbucket refuses the merge. The version is
+read immediately before the prompt and never kept between commands.
+
+The version cannot cover a push made while you read the diff, before you ran merge. `--head` covers
+that push.
+Pass the source branch's full commit id from when you reviewed it:
+
+```bash
+bbkt pr view 42 --json | jq -r .fromRef.latestCommit   # the head you are about to review
+bbkt pr merge 42 --head 8d51122def5632836d1cb1026e879069e10a1e13
+```
+
+If the branch has moved since, merge refuses, names both commits and writes nothing. A short commit
+id is refused, because a prefix can be forged to match the one you reviewed.
 
 Without a terminal, or under `--no-input`, merge refuses to prompt. It exits 2 naming `--yes`,
 before anything is asked of Bitbucket. It needs the personal token from the first run, since a

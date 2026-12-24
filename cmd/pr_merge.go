@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/datapointchris/goclikit"
@@ -11,7 +12,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var mergeYes bool
+var (
+	mergeYes  bool
+	mergeHead string
+)
+
+// fullCommitID is a git commit id in full, SHA-1 or SHA-256. A prefix is not
+// enough: one can be forged to match a reviewed commit's.
+var fullCommitID = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 
 var prMergeCmd = &cobra.Command{
 	Use:     "merge [id]",
@@ -20,9 +28,12 @@ var prMergeCmd = &cobra.Command{
 	Long: "Merges a pull request after checking Bitbucket's own merge veto — conflicts,\n" +
 		"unmet approval requirements, and failed builds all surface before anything is\n" +
 		"written.\n\n" +
+		"--head names the source branch commit you reviewed. If the branch has moved\n" +
+		"past it, the merge is refused and nothing is written.\n\n" +
 		"With no id, targets the pull request for the checked-out branch.",
 	Example: "  bbkt pr merge 42\n" +
-		"  bbkt pr merge 42 --yes",
+		"  bbkt pr merge 42 --yes\n" +
+		"  bbkt pr merge 42 --yes --head 8d51122def5632836d1cb1026e879069e10a1e13",
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
@@ -30,6 +41,11 @@ var prMergeCmd = &cobra.Command{
 		// exit code, so the missing --yes is refused before the first request.
 		if !mergeYes && (noInput || !isatty.IsTerminal(os.Stdin.Fd())) {
 			return goclikit.UsageError(fmt.Errorf("refusing to prompt without a terminal; pass --yes to merge"))
+		}
+		head := strings.ToLower(mergeHead)
+		if head != "" && !fullCommitID.MatchString(head) {
+			return goclikit.UsageError(fmt.Errorf(
+				"--head takes the full commit id that git rev-parse prints, got %q", mergeHead))
 		}
 		repo, err := resolveRepo(ctx)
 		if err != nil {
@@ -64,10 +80,16 @@ var prMergeCmd = &cobra.Command{
 
 		// The version is read immediately before the merge: Bitbucket uses it for
 		// optimistic concurrency, so a stale one fails rather than merging commits
-		// that landed since the pull request was last read.
+		// that landed since the pull request was last read. That covers only the
+		// moment between this read and the merge. The caller read the diff much
+		// earlier, so the head it reviewed is checked against this same read.
 		pr, err := client.GetPullRequest(ctx, repo, id)
 		if err != nil {
 			return err
+		}
+		if head != "" && pr.FromRef.LatestCommit != head {
+			return fmt.Errorf("#%d's source branch %s is at %s, not %s; nothing was merged",
+				id, pr.FromRef.DisplayID, pr.FromRef.LatestCommit, head)
 		}
 
 		if !mergeYes {
@@ -104,5 +126,7 @@ func confirm(cmd *cobra.Command, question string) (bool, error) {
 
 func init() {
 	prMergeCmd.Flags().BoolVar(&mergeYes, "yes", false, "merge without confirmation")
+	prMergeCmd.Flags().StringVar(&mergeHead, "head", "",
+		"merge only if the source branch is at this full commit id")
 	addNoInputFlag(prMergeCmd)
 }

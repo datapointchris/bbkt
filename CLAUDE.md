@@ -37,9 +37,14 @@ reference prints real example payloads, a string `path` among them:
   `--line-type`/`--file-type` flags, which hand the user a fact they can get
   wrong, and the local `git diff`, which `-R` cannot reach and whose rename
   detection need not match Bitbucket's.
-- **Merge reads the version first.** Bitbucket uses `version` for optimistic
-  concurrency; a stale one must fail rather than merge commits the caller never
-  saw. Never cache it across commands.
+- **Merge reads the version first, and checks the head the caller saw.**
+  Bitbucket uses `version` for optimistic concurrency; a stale one must fail
+  rather than merge commits the caller never saw. Never cache it across
+  commands. The version covers only the moment between bbkt's read and its
+  POST, while a reviewer read the diff long before. So `pr merge --head <sha>`
+  compares the reviewed commit with `fromRef.latestCommit` from that same read,
+  and refuses on a mismatch. It takes a full commit id only, because a short
+  prefix can be forged to match.
 - **Approve goes through `/participants/{user}`,** not the deprecated
   `/approve`. The current user comes from the `X-AUSERNAME` response header —
   REST 1.0 has no `/myself` endpoint.

@@ -50,11 +50,13 @@ type Participant struct {
 }
 
 // Ref is one end of a pull request: a branch and the repository it lives in.
-// DisplayID is the bare branch name, ID the full refs/heads/ form.
+// DisplayID is the bare branch name, ID the full refs/heads/ form, and
+// LatestCommit the full id of the commit the branch points at.
 type Ref struct {
-	ID         string  `json:"id"`
-	DisplayID  string  `json:"displayId"`
-	Repository RepoRef `json:"repository"`
+	ID           string  `json:"id"`
+	DisplayID    string  `json:"displayId"`
+	LatestCommit string  `json:"latestCommit"`
+	Repository   RepoRef `json:"repository"`
 }
 
 // RepoRef names a repository by its slug and its project's key.
