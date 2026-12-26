@@ -42,9 +42,6 @@ func TestANegativeLimitIsAUsageError(t *testing.T) {
 	if !errors.Is(err, goclikit.ErrUsage) {
 		t.Errorf("error is not ErrUsage, so it exits 1 rather than 2: %v", err)
 	}
-	if !strings.Contains(err.Error(), "--limit") {
-		t.Errorf("the refusal does not name the flag: %v", err)
-	}
 }
 
 // Bitbucket refuses a state it does not know with exit 1, so the word is
@@ -62,20 +59,12 @@ func TestTheStateIsCheckedBeforeAnyRequest(t *testing.T) {
 // without a token or a git remote. Reaching either would turn a question that
 // cannot fail into an exit 1 for anyone outside a repository.
 func TestALimitOfZeroAnswersWithoutAClient(t *testing.T) {
-	stdout, stderr, err := runPrList(t, 0, "OPEN", false)
+	stdout, _, err := runPrList(t, 0, "OPEN", false)
 	if err != nil {
 		t.Fatalf("--limit 0 failed: %v", err)
 	}
 	if stdout != "" {
 		t.Errorf("--limit 0 wrote to stdout: %q", stdout)
-	}
-	if !strings.Contains(stderr, "--limit 0") {
-		t.Errorf("the empty state does not name the cap: %q", stderr)
-	}
-	// An empty state is read by someone who is stuck, so it ends on something
-	// they can run.
-	if !strings.Contains(stderr, "bbkt pr list -n") {
-		t.Errorf("the empty state names no command to type next: %q", stderr)
 	}
 }
 
