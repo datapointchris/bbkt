@@ -8,15 +8,23 @@ import (
 	"text/tabwriter"
 	"unicode/utf8"
 
+	"github.com/datapointchris/gotermboard/terminalcontrol"
 	"github.com/spf13/cobra"
 )
 
-// writef discards the write error deliberately: a failed write to stdout or
+// writef writes text for a person to read, without its terminal control
+// sequences. A title, a comment, a branch name and a server's error message are
+// whatever someone else typed, and a terminal obeys an escape sequence in any of
+// them: it can set the clipboard, retitle the window, or hide and fake lines.
+// Newlines and tabs pass through. Every table and line goes through here, and
+// --json output does not, so it keeps each value as stored.
+//
+// The write error is discarded deliberately: a failed write to stdout or
 // stderr cannot be reported anywhere, because the stream that would carry the
 // report is the one that failed. Doing it here keeps the explicit discard in one
 // place instead of at every call site.
 func writef(w io.Writer, format string, args ...any) {
-	_, _ = fmt.Fprintf(w, format, args...)
+	_, _ = io.WriteString(w, terminalcontrol.Strip(fmt.Sprintf(format, args...)))
 }
 
 // outf writes machine-consumable output to stdout and nothing else, so a caller

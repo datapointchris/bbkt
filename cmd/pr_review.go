@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/datapointchris/goclikit"
 	"github.com/spf13/cobra"
 
 	"github.com/datapointchris/bbkt/bitbucket"
@@ -50,17 +51,24 @@ func reviewCommand(use, short, status string) *cobra.Command {
 // open pull request for the checked-out branch.
 func resolvePullRequestID(ctx context.Context, client *bitbucket.Client, repo bitbucket.Repo, args []string) (int, error) {
 	if len(args) == 1 {
-		id, err := strconv.Atoi(args[0])
-		if err != nil {
-			return 0, fmt.Errorf("pull request id must be a number, got %q", args[0])
-		}
-		return id, nil
+		return parsePullRequestID(args[0])
 	}
 	pr, err := pullRequestForCurrentBranch(ctx, client, repo)
 	if err != nil {
 		return 0, err
 	}
 	return pr.ID, nil
+}
+
+// parsePullRequestID reads a pull request id typed on the command line. Every
+// verb that takes an id reads it here. A word that is not one is a mistake in
+// what was typed, so it is a usage error and exits 2.
+func parsePullRequestID(arg string) (int, error) {
+	id, err := strconv.Atoi(arg)
+	if err != nil || id < 1 {
+		return 0, goclikit.UsageError(fmt.Errorf("pull request id must be a number from 1, got %q", arg))
+	}
+	return id, nil
 }
 
 func pullRequestForCurrentBranch(ctx context.Context, client *bitbucket.Client, repo bitbucket.Repo) (*bitbucket.PullRequest, error) {

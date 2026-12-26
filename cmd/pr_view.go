@@ -1,8 +1,6 @@
 package cmd
 
 import (
-	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -38,9 +36,9 @@ var prViewCmd = &cobra.Command{
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
-		id, err := strconv.Atoi(args[0])
+		id, err := parsePullRequestID(args[0])
 		if err != nil {
-			return fmt.Errorf("pull request id must be a number, got %q", args[0])
+			return err
 		}
 
 		repo, err := resolveRepo(ctx)

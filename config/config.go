@@ -241,12 +241,23 @@ type Token struct {
 	Source string
 }
 
+// EnvironmentToken is the token BBKT_TOKEN supplies, and whether it supplies
+// one. Where it does, it wins over any token file, so every caller asks here
+// rather than reading the variable itself.
+func EnvironmentToken() (string, bool) {
+	v := os.Getenv("BBKT_TOKEN")
+	if v == "" {
+		return "", false
+	}
+	return strings.TrimSpace(v), true
+}
+
 // Token resolves the HTTP access token. BBKT_TOKEN wins so a shell can supply it
 // per-invocation; otherwise it comes from a file. There is deliberately no flag —
 // a flag value lands in ps output and shell history.
 func (c *Config) Token() (Token, error) {
-	if v := os.Getenv("BBKT_TOKEN"); v != "" {
-		return Token{Value: strings.TrimSpace(v), Source: "$BBKT_TOKEN"}, nil
+	if v, ok := EnvironmentToken(); ok {
+		return Token{Value: v, Source: "$BBKT_TOKEN"}, nil
 	}
 
 	path, err := c.TokenPath()

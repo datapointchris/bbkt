@@ -26,7 +26,7 @@ finds one. Setting `BBKT_NO_AUTO_UPDATE` to any value turns that check off.
 
 ```bash
 bbkt config init          # asks for the instance URL and the token; never overwrites either file
-bbkt config check         # signs in and names you; exits 1 naming the step that failed
+bbkt config check         # signs in and names you; exits 4 when the instance gives no answer, else 1 naming the failed step
 bbkt config show          # each setting, and whether the file or the environment supplied it
 
 bbkt pr list --reviewing  # what waits on your review, answered from any directory
@@ -149,8 +149,10 @@ Bitbucket also needs to know whether the line was added, removed or unchanged. A
 the comment somewhere other than the line meant, so bbkt never asks for it. It reads that file's
 diff from Bitbucket and takes the answer from there, and the comment lands where the web view draws
 the line. A line the diff does not show is refused. A path the pull request leaves alone is refused
-with the paths it does change, counted like `--path` from the repository root. Both are refused
-before the editor opens.
+with the paths it does change, counted like `--path` from the repository root. When the pull
+request changes more than ten files, the refusal lists only the changed paths with the same file
+name. When none has that name, it names `bbkt pr view` to show the diff. Both are refused before
+the editor opens.
 
 Without a body flag, on a terminal, `$VISUAL` or `$EDITOR` opens on a template, the way
 `git commit` does. The template
@@ -180,6 +182,7 @@ the status you set earlier, and everyone on the pull request sees it.
 
 Merge asks Bitbucket first whether the pull request can merge. Conflicts, unmet approval
 requirements and failed builds are refused with Bitbucket's own reasons, before anything is written.
+A conflict's refusal names the target branch and the `git merge` that brings it in.
 
 Then it reads the pull request's version. Bitbucket uses the version for optimistic concurrency.
 When the pull request changes between that read and the merge, Bitbucket refuses the merge. The version is

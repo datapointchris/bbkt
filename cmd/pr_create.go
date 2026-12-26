@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/datapointchris/goclikit"
 	"github.com/spf13/cobra"
 
 	"github.com/datapointchris/bbkt/bitbucket"
@@ -35,8 +34,11 @@ var prCreateCmd = &cobra.Command{
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
-		if createBody != "" && createBodyFile != "" {
-			return goclikit.UsageError(fmt.Errorf("--body and --body-file are mutually exclusive"))
+		// A pull request's description may be empty, so an empty body flag
+		// is sent as it is.
+		body, _, err := bodyFromFlags(cmd, createBody, createBodyFile)
+		if err != nil {
+			return err
 		}
 
 		repo, err := resolveRepo(ctx)
@@ -62,15 +64,6 @@ var prCreateCmd = &cobra.Command{
 		}
 		if source == target {
 			return fmt.Errorf("source and target are both %q", source)
-		}
-
-		body := createBody
-		if createBodyFile != "" {
-			data, err := readBodyFileOrStdin(cmd, createBodyFile)
-			if err != nil {
-				return err
-			}
-			body = string(data)
 		}
 
 		title := createTitle

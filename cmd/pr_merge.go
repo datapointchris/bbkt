@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"os"
 	"regexp"
@@ -9,6 +10,8 @@ import (
 
 	"github.com/datapointchris/goclikit"
 	"github.com/spf13/cobra"
+
+	"github.com/datapointchris/bbkt/bitbucket"
 )
 
 var (
@@ -26,7 +29,8 @@ var prMergeCmd = &cobra.Command{
 	Short:   "Merge a pull request",
 	Long: "Merges a pull request after checking Bitbucket's own merge veto — conflicts,\n" +
 		"unmet approval requirements, and failed builds all surface before anything is\n" +
-		"written.\n\n" +
+		"written. Every reason Bitbucket gives is listed, and a conflict's refusal\n" +
+		"names the git merge that brings the target branch in.\n\n" +
 		"--head names the source branch commit you reviewed. If the branch has moved\n" +
 		"past it, the merge is refused and nothing is written.\n\n" +
 		"With no id, targets the pull request for the checked-out branch.",
@@ -64,17 +68,7 @@ var prMergeCmd = &cobra.Command{
 			return err
 		}
 		if !status.CanMerge {
-			if status.Conflicted {
-				return fmt.Errorf("#%d has conflicts and cannot be merged", id)
-			}
-			reasons := make([]string, 0, len(status.Vetoes))
-			for _, v := range status.Vetoes {
-				reasons = append(reasons, v.SummaryMessage)
-			}
-			if len(reasons) == 0 {
-				return fmt.Errorf("#%d cannot be merged", id)
-			}
-			return fmt.Errorf("#%d cannot be merged: %s", id, strings.Join(reasons, "; "))
+			return mergeRefusal(ctx, client, repo, id, status)
 		}
 
 		// The version is read immediately before the merge: Bitbucket uses it for
@@ -109,6 +103,36 @@ var prMergeCmd = &cobra.Command{
 		infof(cmd, "Merged #%d into %s", merged.ID, merged.ToRef.DisplayID)
 		return nil
 	},
+}
+
+// mergeRefusal names every reason Bitbucket gave for refusing a merge: a
+// conflict with the target branch, then each veto with its detail. A conflict
+// is cleared in git, so its refusal ends on the merge that brings the target
+// in. The pull request is read only here, to name its branches, so the version
+// the merge sends is still read just before it.
+func mergeRefusal(ctx context.Context, client *bitbucket.Client, repo bitbucket.Repo, id int, status *bitbucket.MergeStatus) error {
+	var reasons []string
+	var nextStep string
+	if status.Conflicted {
+		pr, err := client.GetPullRequest(ctx, repo, id)
+		if err != nil {
+			return fmt.Errorf("#%d has conflicts and cannot be merged; reading its branches failed: %w", id, err)
+		}
+		target, _ := diffRefs(remoteName, pr)
+		reasons = append(reasons, "conflicts with "+pr.ToRef.DisplayID)
+		nextStep = fmt.Sprintf("\n  bring %s in on %s: git merge %s", pr.ToRef.DisplayID, pr.FromRef.DisplayID, shellWord(target))
+	}
+	for _, v := range status.Vetoes {
+		reason := v.SummaryMessage
+		if v.DetailedMessage != "" && v.DetailedMessage != v.SummaryMessage {
+			reason += " (" + v.DetailedMessage + ")"
+		}
+		reasons = append(reasons, reason)
+	}
+	if len(reasons) == 0 {
+		return fmt.Errorf("#%d cannot be merged", id)
+	}
+	return fmt.Errorf("#%d cannot be merged: %s%s", id, strings.Join(reasons, "; "), nextStep)
 }
 
 // confirm asks a y/N question on stderr. Its caller has already refused to get

@@ -84,6 +84,39 @@ func TestAPromptWithoutATerminalIsAUsageErrorBeforeAnyRequest(t *testing.T) {
 	}
 }
 
+// A mistyped pull request id or -R exits 2, as every other typing mistake does,
+// so a script never retries a line that cannot work. The URL is a closed port,
+// so a refusal that came after a request would surface as a connection error.
+func TestAMistypedIDOrRepoIsAUsageErrorBeforeAnyRequest(t *testing.T) {
+	t.Setenv("BBKT_URL", "http://127.0.0.1:9")
+	t.Setenv("BBKT_TOKEN", "unused")
+	t.Cleanup(func() { mergeYes, repoSpec = false, "" })
+	for _, args := range [][]string{
+		{"pr", "view", "abc", "-R", "EX/demo"},
+		{"pr", "view", "0", "-R", "EX/demo"},
+		{"pr", "approve", "abc", "-R", "EX/demo"},
+		{"pr", "merge", "abc", "--yes", "-R", "EX/demo"},
+		{"pr", "view", "42", "-R", "EX"},
+		{"pr", "list", "-R", "EX/demo/extra"},
+	} {
+		if err := runLine(t, args...); !errors.Is(err, goclikit.ErrUsage) {
+			t.Errorf("%v answered %v, want a usage error", args, err)
+		}
+	}
+}
+
+// An instance that gives no answer exits 4, apart from a mistyped line's 2 and
+// a failed run's 1, so a script knows the same line may work later.
+func TestAnInstanceThatGivesNoAnswerExits4(t *testing.T) {
+	t.Setenv("BBKT_URL", "http://127.0.0.1:9")
+	t.Setenv("BBKT_TOKEN", "unused")
+	t.Cleanup(func() { repoSpec = "" })
+	err := runLine(t, "pr", "view", "42", "-R", "EX/demo")
+	if got := exitCode(err); got != 4 {
+		t.Errorf("pr view against a closed port exits %d (%v), want 4", got, err)
+	}
+}
+
 // The token comes only from BBKT_TOKEN or a token file. A flag value lands in
 // ps output and shell history, where anyone on the host can read it. Walking
 // the tree covers every command added later as well.
