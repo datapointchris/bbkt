@@ -10,6 +10,7 @@ import (
 	"github.com/datapointchris/goclikit"
 	"github.com/datapointchris/goselfupdate/autoupdate"
 	"github.com/datapointchris/gotermstyle/cobrahelp"
+	"github.com/mattn/go-isatty"
 	"github.com/spf13/cobra"
 
 	"github.com/datapointchris/bbkt/bitbucket"
@@ -110,6 +111,12 @@ func init() {
 // that never prompt.
 func addNoInputFlag(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&noInput, "no-input", false, "never prompt; fail naming the flag that would have answered")
+}
+
+// canPrompt reports whether a command may ask a question: --no-input is unset
+// and stdin is a terminal. Every prompt asks here, so the two cannot drift.
+func canPrompt() bool {
+	return !noInput && isatty.IsTerminal(os.Stdin.Fd())
 }
 
 func newClient() (*bitbucket.Client, error) {

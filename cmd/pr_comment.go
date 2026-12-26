@@ -12,7 +12,6 @@ import (
 
 	"github.com/datapointchris/goclikit"
 	"github.com/datapointchris/gotermstyle"
-	"github.com/mattn/go-isatty"
 	"github.com/spf13/cobra"
 
 	"github.com/datapointchris/bbkt/bitbucket"
@@ -459,7 +458,7 @@ func prepareCommentBody(cmd *cobra.Command, body, bodyFile string) (commentBody,
 		}
 		return commentBody{text: text}, nil
 	}
-	if noInput || !isatty.IsTerminal(os.Stdin.Fd()) {
+	if !canPrompt() {
 		return commentBody{}, goclikit.UsageError(fmt.Errorf(
 			"no comment body without a terminal; pass --body TEXT, --body-file FILE, or --body-file - to read stdin"))
 	}

@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/datapointchris/goclikit"
-	"github.com/mattn/go-isatty"
 	"github.com/spf13/cobra"
 )
 
@@ -39,7 +38,7 @@ var prMergeCmd = &cobra.Command{
 		ctx := cmd.Context()
 		// A prompt on a closed stdin deadlocks the caller with no output and no
 		// exit code, so the missing --yes is refused before the first request.
-		if !mergeYes && (noInput || !isatty.IsTerminal(os.Stdin.Fd())) {
+		if !mergeYes && !canPrompt() {
 			return goclikit.UsageError(fmt.Errorf("refusing to prompt without a terminal; pass --yes to merge"))
 		}
 		head := strings.ToLower(mergeHead)

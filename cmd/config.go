@@ -214,7 +214,7 @@ func ensureTokenFile(cmd *cobra.Command, cfg *config.Config) error {
 // promptLine asks on a terminal and returns empty everywhere else, so the same
 // code path serves an interactive setup and a scripted one.
 func promptLine(cmd *cobra.Command, question string) (string, error) {
-	if noInput || !isatty.IsTerminal(os.Stdin.Fd()) {
+	if !canPrompt() {
 		return "", nil
 	}
 	infof(cmd, "%s", question)
@@ -238,7 +238,7 @@ func readToken(cmd *cobra.Command) (string, error) {
 		}
 		return strings.TrimSpace(string(piped)), nil
 	}
-	if noInput {
+	if !canPrompt() {
 		return "", nil
 	}
 
