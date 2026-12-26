@@ -440,24 +440,20 @@ func (b commentBody) close() {
 	}
 }
 
+// prepareCommentBody settles where a comment's text comes from: a body flag,
+// or else the editor. A comment with no text posts nothing, so an empty body
+// flag is refused here.
 func prepareCommentBody(cmd *cobra.Command, body, bodyFile string) (commentBody, error) {
-	hasBody := cmd.Flags().Changed("body")
-	if hasBody && bodyFile != "" {
-		return commentBody{}, goclikit.UsageError(fmt.Errorf("--body and --body-file are mutually exclusive"))
-	}
-	if hasBody {
-		text := trimBody(body)
-		if text == "" {
-			return commentBody{}, goclikit.UsageError(fmt.Errorf("--body is empty; nothing to post"))
-		}
+	text, given, err := bodyFromFlags(cmd, body, bodyFile)
+	switch {
+	case err != nil:
+		return commentBody{}, err
+	case given && text != "":
 		return commentBody{text: text}, nil
-	}
-	if bodyFile != "" {
-		text, err := readBodyFile(cmd, bodyFile)
-		if err != nil {
-			return commentBody{}, err
-		}
-		return commentBody{text: text}, nil
+	case given && bodyFile != "":
+		return commentBody{}, fmt.Errorf("--body-file %s is empty; nothing to post", bodyFile)
+	case given:
+		return commentBody{}, goclikit.UsageError(fmt.Errorf("--body is empty; nothing to post"))
 	}
 	if noInput || !isatty.IsTerminal(os.Stdin.Fd()) {
 		return commentBody{}, goclikit.UsageError(fmt.Errorf(
@@ -475,32 +471,30 @@ func prepareCommentBody(cmd *cobra.Command, body, bodyFile string) (commentBody,
 	return commentBody{editor: editor, tty: tty}, nil
 }
 
-// readBodyFileOrStdin reads the value of a --body-file flag. Every command
-// that takes --body-file reads it here, so "-" means stdin on each of them.
-func readBodyFileOrStdin(cmd *cobra.Command, bodyFile string) ([]byte, error) {
+// bodyFromFlags reads the text that --body or --body-file gives. Every command
+// that takes the pair reads it here, so each refuses both together, reads "-"
+// as stdin, and trims the text the same way. given is false when neither flag
+// was passed. Whether an empty text is allowed is the caller's to decide.
+func bodyFromFlags(cmd *cobra.Command, body, bodyFile string) (text string, given bool, err error) {
+	hasBody := cmd.Flags().Changed("body")
+	switch {
+	case hasBody && bodyFile != "":
+		return "", false, goclikit.UsageError(fmt.Errorf("--body and --body-file are mutually exclusive"))
+	case hasBody:
+		return trimBody(body), true, nil
+	case bodyFile == "":
+		return "", false, nil
+	}
 	var data []byte
-	var err error
 	if bodyFile == "-" {
 		data, err = io.ReadAll(cmd.InOrStdin())
 	} else {
 		data, err = os.ReadFile(bodyFile)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("reading --body-file: %w", err)
+		return "", false, fmt.Errorf("reading --body-file: %w", err)
 	}
-	return data, nil
-}
-
-func readBodyFile(cmd *cobra.Command, bodyFile string) (string, error) {
-	data, err := readBodyFileOrStdin(cmd, bodyFile)
-	if err != nil {
-		return "", err
-	}
-	text := trimBody(string(data))
-	if text == "" {
-		return "", fmt.Errorf("--body-file %s is empty; nothing to post", bodyFile)
-	}
-	return text, nil
+	return trimBody(string(data)), true, nil
 }
 
 // trimBody drops blank lines before the text and whitespace after it. Spaces

@@ -123,7 +123,8 @@ them unanchored against the raw message and ORs the result with the configured m
 The module path carries no `/vN` suffix, so once a major exists `go install …@latest` cannot see it
 and silently resolves the highest v1 instead. An installer comparing versions then reports the tool
 stale forever while installing nothing. Every already-installed binary is stranded too:
-`goselfupdate` refuses a lower version and reports "already up to date". Recovery is a reinstall on
+`goselfupdate` refuses a lower version, and `bbkt update` prints `already at latest` with the
+installed version. Recovery is a reinstall on
 each machine, and it is not a rewrite — branch protection refuses one on `main`, and the offending
 commit re-cuts the major on every push until a tag above it takes it out of range.
 

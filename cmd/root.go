@@ -46,7 +46,10 @@ is the one verb that requires it.
 Where you are is inferred, not configured. The project key and repository slug
 come from the git remote, so nothing needs a list of repositories. Every level
 is self-documenting: run any partial command with no arguments or --help to see
-what comes next.`,
+what comes next.
+
+Exit status: 0 on success, 1 when the run failed, 2 for a mistake in the
+command line, and 4 when the instance gave no answer.`,
 	Example: `  bbkt pr list --reviewing   what is waiting on your review, across every repo
   bbkt pr list --mine        your own open pull requests, across every repo
   bbkt pr create             open a pull request from the checked-out branch
@@ -56,20 +59,30 @@ what comes next.`,
 	SilenceUsage:  true,
 }
 
-// Execute runs the command line in os.Args and exits the process: 0 on
-// success, 2 on a usage error, 1 on any other failure.
+// Execute runs the command line in os.Args and exits the process with the code
+// exitCode gives.
 func Execute() {
 	if err := run(rootCmd, autoupdate.Config{Update: updateConfig()}); err != nil {
 		if !errors.Is(err, goclikit.ErrReported) {
-			fmt.Fprintln(os.Stderr, err)
+			writef(os.Stderr, "%v\n", err)
 		}
-		// 2 says the command line was wrong rather than the run, which is the
-		// only failure a caller should retry with different arguments.
-		if errors.Is(err, goclikit.ErrUsage) {
-			os.Exit(2)
-		}
-		os.Exit(1)
+		os.Exit(exitCode(err))
 	}
+}
+
+// exitCode is the status a failed run exits with: 2 when the command line was
+// wrong, 4 when the instance gave no answer, and 1 for any other failure. 2 is
+// the one a caller retries only with different arguments. 4 is the one where
+// the same line may work once the instance answers.
+func exitCode(err error) int {
+	var unreachable *bitbucket.UnreachableError
+	switch {
+	case errors.Is(err, goclikit.ErrUsage):
+		return 2
+	case errors.As(err, &unreachable):
+		return 4
+	}
+	return 1
 }
 
 // run drives root through goclikit's bootstrap and returns its error. Execute
@@ -140,7 +153,11 @@ func newClientFrom(cfg *config.Config, token config.Token) (*bitbucket.Client, e
 // reach a repository without it.
 func resolveRepo(ctx context.Context) (bitbucket.Repo, error) {
 	if repoSpec != "" {
-		return bitbucket.ParseSpec(repoSpec)
+		repo, err := bitbucket.ParseSpec(repoSpec)
+		if err != nil {
+			return bitbucket.Repo{}, goclikit.UsageError(fmt.Errorf("-R: %w", err))
+		}
+		return repo, nil
 	}
 	repo, err := bitbucket.CurrentRepo(ctx, remoteName)
 	if err != nil {

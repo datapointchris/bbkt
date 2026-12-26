@@ -171,7 +171,7 @@ func ensureConfigFile(cmd *cobra.Command) error {
 }
 
 func ensureTokenFile(cmd *cobra.Command, cfg *config.Config) error {
-	if os.Getenv("BBKT_TOKEN") != "" {
+	if _, ok := config.EnvironmentToken(); ok {
 		infof(cmd, "$BBKT_TOKEN is set and wins over any token file — nothing to create")
 		return nil
 	}

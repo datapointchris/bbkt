@@ -101,7 +101,15 @@ var prListCmd = &cobra.Command{
 		}
 
 		if listJSON {
-			return emitJSON(cmd, prs)
+			// stdout holds the array alone. The notice goes to stderr, so a
+			// caller reading the array still learns the rows are not all.
+			if err := emitJSON(cmd, prs); err != nil {
+				return err
+			}
+			if truncated {
+				infof(cmd, "%s", moreBeyondLimit(listLimit))
+			}
+			return nil
 		}
 
 		if len(prs) == 0 {
@@ -135,11 +143,16 @@ var prListCmd = &cobra.Command{
 		// where a repository holds as many pull requests as the limit: it
 		// announces hidden rows and raising --limit produces none.
 		if truncated {
-			infof(cmd, "\nMore pull requests exist beyond --limit %d; bbkt pr list -n %d shows more.",
-				listLimit, listLimit*2)
+			infof(cmd, "\n%s", moreBeyondLimit(listLimit))
 		}
 		return nil
 	},
+}
+
+// moreBeyondLimit tells the reader that rows were left behind, and the limit
+// that shows more of them.
+func moreBeyondLimit(limit int) string {
+	return fmt.Sprintf("More pull requests exist beyond --limit %d; bbkt pr list -n %d shows more.", limit, limit*2)
 }
 
 // prListColumn is one column of the pr list table: its header and the cell it
