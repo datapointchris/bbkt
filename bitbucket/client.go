@@ -77,12 +77,14 @@ type APIError struct {
 	Message string
 }
 
-// Error names the status, the API path and Bitbucket's message when it sent one.
+// Error names the status and its text, the API path, and Bitbucket's message
+// when it sent one.
 func (e *APIError) Error() string {
+	status := strings.TrimSpace(fmt.Sprintf("%d %s", e.Status, http.StatusText(e.Status)))
 	if e.Message != "" {
-		return fmt.Sprintf("bitbucket %d on %s: %s", e.Status, e.Path, e.Message)
+		return fmt.Sprintf("bitbucket %s on %s: %s", status, e.Path, e.Message)
 	}
-	return fmt.Sprintf("bitbucket %d on %s", e.Status, e.Path)
+	return fmt.Sprintf("bitbucket %s on %s", status, e.Path)
 }
 
 // NotFound reports whether Bitbucket answered that the resource is not there.
@@ -193,6 +195,9 @@ func unreachableReason(err error, timeout time.Duration) string {
 	return err.Error()
 }
 
+// firstErrorMessage reads the first message of Bitbucket's JSON error
+// envelope. Any other body, such as a proxy's HTML error page, says nothing
+// bbkt can vouch for, so it gives "" and the error names only the status.
 func firstErrorMessage(payload []byte) string {
 	var envelope struct {
 		Errors []struct {
@@ -202,7 +207,7 @@ func firstErrorMessage(payload []byte) string {
 	if err := json.Unmarshal(payload, &envelope); err == nil && len(envelope.Errors) > 0 {
 		return envelope.Errors[0].Message
 	}
-	return strings.TrimSpace(string(payload))
+	return ""
 }
 
 // page is one page of a listing whose rows are T. The rows decode with the

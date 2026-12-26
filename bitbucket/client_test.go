@@ -352,6 +352,27 @@ func TestAPIErrorSurfacesBitbucketMessage(t *testing.T) {
 	}
 }
 
+// A proxy in front of the instance answers with its own page. That body is not
+// Bitbucket's, so none of it reaches the error.
+func TestAnErrorBodyThatIsNotBitbucketsCarriesNoMessage(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/rest/api/1.0/projects/DATA/repos/pipeline/pull-requests/9", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte("<html><head><title>502 Bad Gateway</title></head>\n<body><h1>502</h1></body></html>\n"))
+	})
+
+	client, _ := newTestClient(t, mux)
+	_, err := client.GetPullRequest(t.Context(), Repo{Project: "DATA", Slug: "pipeline"}, 9)
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) {
+		t.Fatalf("got %v, want *APIError", err)
+	}
+	if apiErr.Status != http.StatusBadGateway || apiErr.Message != "" {
+		t.Errorf("status, message = %d, %q; want 502 and no message", apiErr.Status, apiErr.Message)
+	}
+}
+
 func TestCreatePullRequestBuildsRefs(t *testing.T) {
 	var body map[string]any
 	mux := http.NewServeMux()
