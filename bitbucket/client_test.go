@@ -386,7 +386,7 @@ func TestCreatePullRequestBuildsRefs(t *testing.T) {
 		Title:        "PROJ-1 do the thing",
 		SourceBranch: "feature/PROJ-1",
 		TargetBranch: "main",
-		Reviewers:    []string{"gopal"},
+		Reviewers:    []string{"jdoe"},
 	})
 	if err != nil {
 		t.Fatalf("CreatePullRequest: %v", err)
@@ -408,8 +408,8 @@ func TestCreatePullRequestBuildsRefs(t *testing.T) {
 	if len(reviewers) != 1 {
 		t.Fatalf("got %d reviewers, want 1", len(reviewers))
 	}
-	if name := reviewers[0].(map[string]any)["user"].(map[string]any)["name"]; name != "gopal" {
-		t.Errorf("reviewer name = %v, want gopal", name)
+	if name := reviewers[0].(map[string]any)["user"].(map[string]any)["name"]; name != "jdoe" {
+		t.Errorf("reviewer name = %v, want jdoe", name)
 	}
 }
 
@@ -426,15 +426,15 @@ func TestCommentThreadsAreReadFromTheActivityStream(t *testing.T) {
 		"createdDate": 1760000300000, "comments": []any{}, "severity": "NORMAL", "state": "OPEN",
 	}
 	lineThread := map[string]any{
-		"id": 1001, "version": 1, "text": "This misses the empty case.", "author": user("gopal"),
+		"id": 1001, "version": 1, "text": "This misses the empty case.", "author": user("jdoe"),
 		"createdDate": 1760000200000, "comments": []any{reply}, "severity": "NORMAL", "state": "OPEN",
 	}
 	general := map[string]any{
-		"id": 1003, "version": 0, "text": "Looks good overall.\n\nOne question below.", "author": user("gopal"),
+		"id": 1003, "version": 0, "text": "Looks good overall.\n\nOne question below.", "author": user("jdoe"),
 		"createdDate": 1760000400000, "comments": []any{}, "severity": "NORMAL", "state": "OPEN",
 	}
 	currentShape := map[string]any{
-		"id": 1004, "version": 0, "text": "Rename this.", "author": user("gopal"),
+		"id": 1004, "version": 0, "text": "Rename this.", "author": user("jdoe"),
 		"createdDate": 1760000100000, "severity": "BLOCKER", "state": "OPEN", "threadResolved": true,
 		"anchor": map[string]any{
 			"path": map[string]any{"components": []string{"src", "parser.go"}, "name": "parser.go", "parent": "src"},
@@ -447,15 +447,15 @@ func TestCommentThreadsAreReadFromTheActivityStream(t *testing.T) {
 		writeJSON(w, map[string]any{
 			"size": 6, "limit": 25, "isLastPage": true, "start": 0,
 			"values": []map[string]any{
-				{"id": 6, "action": "COMMENTED", "commentAction": "ADDED", "user": user("gopal"), "comment": general},
+				{"id": 6, "action": "COMMENTED", "commentAction": "ADDED", "user": user("jdoe"), "comment": general},
 				{"id": 5, "action": "COMMENTED", "commentAction": "REPLIED", "user": user("chris"), "comment": reply},
-				{"id": 4, "action": "APPROVED", "user": user("gopal")},
+				{"id": 4, "action": "APPROVED", "user": user("jdoe")},
 				{
-					"id": 3, "action": "COMMENTED", "commentAction": "ADDED", "user": user("gopal"), "comment": lineThread,
+					"id": 3, "action": "COMMENTED", "commentAction": "ADDED", "user": user("jdoe"), "comment": lineThread,
 					"commentAnchor": map[string]any{"line": 10, "lineType": "ADDED", "fileType": "TO", "path": "README.md", "srcPath": "README.md"},
 				},
 				{"id": 2, "action": "RESCOPED", "fromHash": "abc", "added": map[string]any{"commits": []any{}, "total": 0}},
-				{"id": 1, "action": "COMMENTED", "commentAction": "ADDED", "user": user("gopal"), "comment": currentShape},
+				{"id": 1, "action": "COMMENTED", "commentAction": "ADDED", "user": user("jdoe"), "comment": currentShape},
 			},
 		})
 	})

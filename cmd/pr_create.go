@@ -29,7 +29,7 @@ var prCreateCmd = &cobra.Command{
 		"item key preserved — Bitbucket's Jira integration links the pull request by\n" +
 		"finding that key in the branch name or title.",
 	Example: "  bbkt pr create\n" +
-		"  bbkt pr create --title 'PROJ-123 fix the parser' --reviewer gopal\n" +
+		"  bbkt pr create --title 'PROJ-123 fix the parser' --reviewer jdoe\n" +
 		"  bbkt pr create --body-file notes.md --target develop",
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
