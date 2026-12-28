@@ -31,8 +31,8 @@ var prViewCmd = &cobra.Command{
 		"renders the same merge-base diff Bitbucket's web view shows, locally and without\n" +
 		"the API. The command is printed ready to paste, on the remote --remote names,\n" +
 		"with a branch name single-quoted where it holds a character the shell reads.",
-	Example: "  bbkt pr view 42\n" +
-		"  bbkt pr view 42 --json",
+	Example: "  bbkt pr view 42         # title, branches, reviewers, and the command to diff it\n" +
+		"  bbkt pr view 42 --json  # the same pull request as JSON, for a script",
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()

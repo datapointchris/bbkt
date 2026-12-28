@@ -34,9 +34,9 @@ var prMergeCmd = &cobra.Command{
 		"--head names the source branch commit you reviewed. If the branch has moved\n" +
 		"past it, the merge is refused and nothing is written.\n\n" +
 		"With no id, targets the pull request for the checked-out branch.",
-	Example: "  bbkt pr merge 42\n" +
-		"  bbkt pr merge 42 --yes\n" +
-		"  bbkt pr merge 42 --yes --head 8d51122def5632836d1cb1026e879069e10a1e13",
+	Example: "  bbkt pr merge 42        # merge #42 once you confirm the prompt\n" +
+		"  bbkt pr merge 42 --yes  # merge with no prompt, as a script does\n" +
+		"  bbkt pr merge 42 --yes --head 8d51122def5632836d1cb1026e879069e10a1e13  # only if the source is still at the reviewed commit",
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()

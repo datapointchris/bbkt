@@ -20,8 +20,8 @@ func reviewCommand(use, short, status string) *cobra.Command {
 			"With no id, targets the open pull request for the checked-out branch.\n" +
 			"Bitbucket records this as your participant status, so it is visible to\n" +
 			"everyone on the pull request and replaces any status you set earlier.",
-		Example: fmt.Sprintf("  bbkt pr %s        the pull request for this branch\n", use) +
-			fmt.Sprintf("  bbkt pr %s 42     a specific pull request", use),
+		Example: fmt.Sprintf("  bbkt pr %s       # the pull request for this branch\n", use) +
+			fmt.Sprintf("  bbkt pr %s 42    # a specific pull request", use),
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()

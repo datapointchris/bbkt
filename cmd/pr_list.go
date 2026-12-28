@@ -34,10 +34,10 @@ var prListCmd = &cobra.Command{
 	Long: "Lists pull requests for the current repository.\n\n" +
 		"--reviewing and --mine query Bitbucket's own cross-repository views, so they\n" +
 		"work from anywhere and cover every repository on the instance.",
-	Example: "  bbkt pr list\n" +
-		"  bbkt pr list --reviewing\n" +
-		"  bbkt pr list --mine --state MERGED -n 5\n" +
-		"  bbkt pr list -R PROJ/service --json",
+	Example: "  bbkt pr list                             # open pull requests in this repository\n" +
+		"  bbkt pr list --reviewing                 # what waits on your review, in every repository\n" +
+		"  bbkt pr list --mine --state MERGED -n 5  # five of your own merged pull requests\n" +
+		"  bbkt pr list -R PROJ/service --json      # another repository's, as JSON for a script",
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()

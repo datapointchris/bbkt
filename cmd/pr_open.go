@@ -19,8 +19,8 @@ var prOpenCmd = &cobra.Command{
 	Short:   "Open a pull request in the browser",
 	Long: "Opens the pull request in a browser. With no id, opens the pull request for\n" +
 		"the checked-out branch.",
-	Example: "  bbkt pr open 42\n" +
-		"  bbkt pr open --print",
+	Example: "  bbkt pr open 42       # open #42 in the browser\n" +
+		"  bbkt pr open --print  # print this branch's pull request URL, on a box with no browser",
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()

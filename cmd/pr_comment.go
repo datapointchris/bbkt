@@ -66,9 +66,9 @@ var prCommentListCmd = &cobra.Command{
 		"The number on each comment's first row is its id, which reply takes as --to.\n" +
 		"A marker after the date says the comment is a task, resolved, pending (a draft\n" +
 		"only you see), or outdated (its line changed after it was written).",
-	Example: "  bbkt pr comment list          the pull request for this branch\n" +
-		"  bbkt pr comment list 42\n" +
-		"  bbkt pr comment list 42 --json",
+	Example: "  bbkt pr comment list            # the threads on this branch's pull request\n" +
+		"  bbkt pr comment list 42         # every thread on #42, with the ids reply takes\n" +
+		"  bbkt pr comment list 42 --json  # the same threads as JSON, for a script",
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
@@ -209,11 +209,11 @@ var prCommentCreateCmd = &cobra.Command{
 		"before the editor opens, as is a path the pull request does not change.\n\n" +
 		"--path is the file's path in the repository, as git diff prints it. A moved file\n" +
 		"is found by either of its paths.",
-	Example: "  bbkt pr comment create 42\n" +
-		"  bbkt pr comment create 42 --path src/parser.go\n" +
-		"  bbkt pr comment create 42 --path src/parser.go --line 40\n" +
-		"  bbkt pr comment create 42 --path src/parser.go --line 37 --side old\n" +
-		"  bbkt pr comment create --path README.md --body-file notes.md",
+	Example: "  bbkt pr comment create 42                                            # on the pull request as a whole\n" +
+		"  bbkt pr comment create 42 --path src/parser.go                       # on one file\n" +
+		"  bbkt pr comment create 42 --path src/parser.go --line 40             # on line 40 of the new file\n" +
+		"  bbkt pr comment create 42 --path src/parser.go --line 37 --side old  # on a removed line\n" +
+		"  bbkt pr comment create --path README.md --body-file notes.md         # this branch's, the text from a file",
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
@@ -382,9 +382,9 @@ var prCommentReplyCmd = &cobra.Command{
 		"--line.\n\n" +
 		"The comment is read before the editor opens, so a wrong --to is refused before\n" +
 		"you write anything, and the editor shows what you are answering.",
-	Example: "  bbkt pr comment reply 42 --to 1001\n" +
-		"  bbkt pr comment reply 42 --to 1001 --body 'Done.'\n" +
-		"  bbkt pr comment reply --to 1001 --body-file -",
+	Example: "  bbkt pr comment reply 42 --to 1001                 # answer comment 1001 in the editor\n" +
+		"  bbkt pr comment reply 42 --to 1001 --body 'Done.'  # a short answer, with no editor\n" +
+		"  bbkt pr comment reply --to 1001 --body-file -      # this branch's, the answer read from stdin",
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()

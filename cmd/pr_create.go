@@ -28,9 +28,9 @@ var prCreateCmd = &cobra.Command{
 		"When --title is omitted the branch name becomes the title, with any Jira work\n" +
 		"item key preserved — Bitbucket's Jira integration links the pull request by\n" +
 		"finding that key in the branch name or title.",
-	Example: "  bbkt pr create\n" +
-		"  bbkt pr create --title 'PROJ-123 fix the parser' --reviewer jdoe\n" +
-		"  bbkt pr create --body-file notes.md --target develop",
+	Example: "  bbkt pr create                                                    # from this branch, titled after it\n" +
+		"  bbkt pr create --title 'PROJ-123 fix the parser' --reviewer jdoe  # your own title, and a reviewer asked\n" +
+		"  bbkt pr create --body-file notes.md --target develop              # a description from a file, into develop",
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
