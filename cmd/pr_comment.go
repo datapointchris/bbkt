@@ -7,10 +7,12 @@ import (
 	"io"
 	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/datapointchris/goclikit"
+	"github.com/datapointchris/goselfupdate/autoupdate"
 	"github.com/datapointchris/gotermstyle"
 	"github.com/spf13/cobra"
 
@@ -517,8 +519,16 @@ const scissors = "# ------------------------ >8 ------------------------"
 // composeInEditor opens a template in the editor and returns the comment and
 // the file it was written in, which the caller removes once the comment is
 // posted and keeps when it is not.
+//
+// The file sits under bbkt's XDG state directory rather than the temporary
+// directory. A failed post tells the user to post it from there later, and a
+// temporary directory may be emptied before they do.
 func composeInEditor(ctx context.Context, editor []string, tty *os.File, about []string) (text, file string, err error) {
-	f, err := os.CreateTemp("", "bbkt-comment-*.md")
+	dir := filepath.Join(autoupdate.StateHome(), "bbkt", "comments")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", "", err
+	}
+	f, err := os.CreateTemp(dir, "comment-*.md")
 	if err != nil {
 		return "", "", err
 	}
