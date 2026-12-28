@@ -11,10 +11,13 @@ vars:
     sh: 'bin=$(go env GOBIN); echo "${bin:-$(go env GOPATH | cut -d: -f1)/bin}"'
   COMMIT:
     sh: git rev-parse --short HEAD 2>/dev/null || echo "unknown"
-  # A local build stamps no version, so it reports "dev". A git describe stamp
-  # on a tagged commit is a bare tag, which reads as that release, and a
-  # version string cannot tell a dev build from a release. goreleaser stamps
-  # the release version, and `go install` carries it in the build info.
+  # A local build stamps no version, so it reports "dev". On a tagged commit,
+  # both a git describe stamp and the VCS version that go build records are
+  # the bare tag. buildVersion would read either as that release, and a version
+  # string cannot tell a dev build from a release. So the build passes no
+  # version in ldflags and builds with -buildvcs=false, which leaves the build
+  # info's version at (devel). goreleaser stamps the release version, and
+  # `go install` of a release records it in the build info.
   LDFLAGS: >-
     -X github.com/datapointchris/bbkt/cmd.commit={{.COMMIT}}
 
@@ -35,7 +38,7 @@ tasks:
   build:
     desc: Build the bbkt binary
     cmds:
-      - go build -ldflags "{{.LDFLAGS}}" -o {{.BUILD_DIR}}/{{.BINARY_NAME}} .
+      - go build -buildvcs=false -ldflags "{{.LDFLAGS}}" -o {{.BUILD_DIR}}/{{.BINARY_NAME}} .
     sources:
       - "**/*.go"
       - go.mod
