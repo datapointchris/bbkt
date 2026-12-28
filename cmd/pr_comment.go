@@ -34,7 +34,7 @@ leaves it, where an added line lives. old is the file before it, where a removed
 line lives. An unchanged line is on both, numbered on each.
 
 The body comes from --body, --body-file, or --body-file - for stdin. Without
-one, on a terminal, $VISUAL or $EDITOR opens the way git commit does. Off a
+one, on a terminal, $VISUAL, $EDITOR, or vi opens the way git commit does. Off a
 terminal, or under --no-input, a missing body is refused before anything is
 sent.`,
 	Example: `  bbkt pr comment list 42                          every thread and its ids
@@ -619,13 +619,13 @@ func init() {
 	prCommentCreateCmd.Flags().StringVar(&createCommentPath, "path", "", "the file to comment on, as git diff names it")
 	prCommentCreateCmd.Flags().IntVar(&createCommentLine, "line", 0, "the line of --path to comment on")
 	prCommentCreateCmd.Flags().StringVar(&createCommentSide, "side", "new", "which file --line counts in: new, or old for a removed line")
-	prCommentCreateCmd.Flags().StringVarP(&createCommentBody, "body", "b", "", "the comment's text (default: $EDITOR)")
-	prCommentCreateCmd.Flags().StringVar(&createCommentBodyFile, "body-file", "", "read the comment from a file, or - for stdin (default: $EDITOR)")
+	prCommentCreateCmd.Flags().StringVarP(&createCommentBody, "body", "b", "", "the comment's text (default: written in $VISUAL, $EDITOR, or vi)")
+	prCommentCreateCmd.Flags().StringVar(&createCommentBodyFile, "body-file", "", "read the comment from a file, or - for stdin (default: written in $VISUAL, $EDITOR, or vi)")
 	prCommentCreateCmd.Flags().BoolVar(&createCommentJSON, "json", false, "output the posted comment as JSON to stdout")
 
 	prCommentReplyCmd.Flags().IntVar(&replyCommentTo, "to", 0, "the id of the comment to answer")
-	prCommentReplyCmd.Flags().StringVarP(&replyCommentBody, "body", "b", "", "the reply's text (default: $EDITOR)")
-	prCommentReplyCmd.Flags().StringVar(&replyCommentBodyFile, "body-file", "", "read the reply from a file, or - for stdin (default: $EDITOR)")
+	prCommentReplyCmd.Flags().StringVarP(&replyCommentBody, "body", "b", "", "the reply's text (default: written in $VISUAL, $EDITOR, or vi)")
+	prCommentReplyCmd.Flags().StringVar(&replyCommentBodyFile, "body-file", "", "read the reply from a file, or - for stdin (default: written in $VISUAL, $EDITOR, or vi)")
 	prCommentReplyCmd.Flags().BoolVar(&replyCommentJSON, "json", false, "output the posted reply as JSON to stdout")
 	addNoInputFlag(prCommentCreateCmd)
 	addNoInputFlag(prCommentReplyCmd)

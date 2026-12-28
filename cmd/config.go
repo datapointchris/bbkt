@@ -92,7 +92,7 @@ The token is never printed, only where it was found.`,
 
 var configEditCmd = &cobra.Command{
 	Use:   "edit",
-	Short: "Open the config file in $VISUAL or $EDITOR",
+	Short: "Open the config file in $VISUAL, $EDITOR, or vi",
 	Long: `Open the config in your editor, creating a starter one first if none exists.
 
 The editor runs in the foreground, so a terminal editor blocks until you close

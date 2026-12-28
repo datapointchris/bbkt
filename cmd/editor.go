@@ -8,20 +8,20 @@ import (
 	"strings"
 )
 
-// editorCommand resolves $VISUAL, then $EDITOR, to a command line whose binary
-// is on PATH. It runs before anything the editor would be opened for, so a
-// missing editor is refused before any work rests on it.
+// editorCommand resolves $VISUAL, then $EDITOR, then vi, to a command line
+// whose binary is on PATH. A variable holding only whitespace counts as unset,
+// since it names no program. It runs before anything the editor would be
+// opened for, so a missing editor is refused before any work rests on it.
 //
 // The variable may carry arguments ("code --wait", "emacsclient -nw"), so it is
-// split and only its first word is looked up.
+// split and only its first word is looked up. It is never run through a shell.
 func editorCommand() ([]string, error) {
-	editor := os.Getenv("VISUAL")
-	if editor == "" {
-		editor = os.Getenv("EDITOR")
-	}
-	parts := strings.Fields(editor)
-	if len(parts) == 0 {
-		return nil, fmt.Errorf("no editor configured — set $VISUAL or $EDITOR")
+	parts := []string{"vi"}
+	for _, name := range []string{"VISUAL", "EDITOR"} {
+		if fields := strings.Fields(os.Getenv(name)); len(fields) > 0 {
+			parts = fields
+			break
+		}
 	}
 	binary, err := exec.LookPath(parts[0])
 	if err != nil {

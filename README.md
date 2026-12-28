@@ -156,8 +156,8 @@ request changes more than ten files, the refusal lists only the changed paths wi
 name. When none has that name, it names `bbkt pr view` to show the diff. Both are refused before
 the editor opens.
 
-Without a body flag, on a terminal, `$VISUAL` or `$EDITOR` opens on a template, the way
-`git commit` does. The template
+Without a body flag, on a terminal, `$VISUAL`, else `$EDITOR`, else `vi` opens on a
+template, the way `git commit` does. The template
 quotes the line or comment being answered below git's scissors line, and everything from that line
 down is left out. An empty comment posts nothing. If Bitbucket refuses the post, what you wrote is
 kept in a file and the error names it. Off a terminal, or under `--no-input`, a missing body exits 2
