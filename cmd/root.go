@@ -50,8 +50,9 @@ is self-documenting: run any partial command with no arguments or --help to see
 what comes next.
 
 Exit status: 0 on success, 1 when the run failed, 2 for a mistake in the
-command line, 4 when the instance gave no answer, and 130 when Ctrl-C was
-pressed while the editor was open.`,
+command line, 3 when config check found a fault a person must fix, 4 when the
+instance gave no answer, and 130 when Ctrl-C was pressed while the editor was
+open.`,
 	Example: `  bbkt pr list --reviewing   what is waiting on your review, across every repo
   bbkt pr list --mine        your own open pull requests, across every repo
   bbkt pr create             open a pull request from the checked-out branch
@@ -73,10 +74,11 @@ func Execute() {
 }
 
 // exitCode is the status a failed run exits with: 2 when the command line was
-// wrong, 4 when the instance gave no answer, 130 when Ctrl-C reached bbkt while
-// the editor was open, and 1 for any other failure. 2 is the one a caller
-// retries only with different arguments. 4 is the one where the same line may
-// work once the instance answers.
+// wrong, 3 when config check found a fault in the setup, 4 when the instance
+// gave no answer, 130 when Ctrl-C reached bbkt while the editor was open, and 1
+// for any other failure. 2 is the one a caller retries only with different
+// arguments. 3 waits on a person, since bbkt has no command that repairs a
+// config. 4 is the one where the same line may work once the instance answers.
 func exitCode(err error) int {
 	var unreachable *bitbucket.UnreachableError
 	switch {
@@ -86,6 +88,8 @@ func exitCode(err error) int {
 		return 2
 	case errors.As(err, &unreachable):
 		return 4
+	case errors.Is(err, errCheckIssue):
+		return 3
 	}
 	return 1
 }

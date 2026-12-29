@@ -117,6 +117,18 @@ func TestAnInstanceThatGivesNoAnswerExits4(t *testing.T) {
 	}
 }
 
+// A fault config check finds in the setup exits 3, apart from a failed run's 1,
+// so a script knows a person has to act before the check can pass.
+func TestConfigCheckExits3WhenTheSetupHasNoToken(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("BBKT_URL", "http://127.0.0.1:9")
+	t.Setenv("BBKT_TOKEN", "")
+	err := runLine(t, "config", "check")
+	if got := exitCode(err); got != 3 {
+		t.Errorf("config check with no token exits %d (%v), want 3", got, err)
+	}
+}
+
 // The token comes only from BBKT_TOKEN or a token file. A flag value lands in
 // ps output and shell history, where anyone on the host can read it. Walking
 // the tree covers every command added later as well.

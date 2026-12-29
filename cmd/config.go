@@ -114,7 +114,9 @@ else. It names the account the token signs in as. It cannot tell a personal
 token from a project- or repository-scoped one, and only a personal token can
 merge.
 
-Exits non-zero on the first step that fails, naming that step.`,
+Exits 0 once Bitbucket accepts the token. It stops at the first step that fails
+and names it. That exits 3, because a person fixes each such step. An instance
+that gives no answer exits 4, because the same check may pass later.`,
 	Args: cobra.NoArgs,
 	RunE: runConfigCheck,
 }
@@ -402,7 +404,33 @@ func runConfigEdit(cmd *cobra.Command, args []string) error {
 	return runEditor(cmd.Context(), editor, tty, config.Path())
 }
 
+// errCheckIssue marks a fault config check found in the setup. bbkt has no
+// command that repairs a config, so every such fault waits on a person, and
+// exitCode answers it with 3. An instance that gave no answer is no such fault:
+// the same check can pass later with nobody acting, so it keeps exit 4.
+var errCheckIssue = errors.New("config check found a fault in the setup")
+
+// checkIssue marks err as errCheckIssue while leaving its message alone.
+type checkIssue struct{ err error }
+
+func (c checkIssue) Error() string { return c.err.Error() }
+
+// Unwrap returns both branches so errors.Is finds errCheckIssue and errors.As
+// still finds the cause.
+func (c checkIssue) Unwrap() []error { return []error{errCheckIssue, c.err} }
+
 func runConfigCheck(cmd *cobra.Command, args []string) error {
+	err := checkConfig(cmd)
+	var unreachable *bitbucket.UnreachableError
+	if err == nil || errors.As(err, &unreachable) {
+		return err
+	}
+	return checkIssue{err}
+}
+
+// checkConfig resolves each input in turn, printing it, then signs in. It
+// returns the first step's error, naming that step.
+func checkConfig(cmd *cobra.Command) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err

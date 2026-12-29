@@ -26,7 +26,7 @@ finds one. Setting `BBKT_NO_AUTO_UPDATE` to any value turns that check off.
 
 ```bash
 bbkt config init          # asks for the instance URL and the token; never overwrites either file
-bbkt config check         # signs in and names you; exits 4 when the instance gives no answer, else 1 naming the failed step
+bbkt config check         # signs in and names you; exits 4 when the instance gives no answer, else 3 naming the failed step
 bbkt config show          # each setting, and whether the file or the environment supplied it
 
 bbkt pr list --reviewing  # what waits on your review, answered from any directory
