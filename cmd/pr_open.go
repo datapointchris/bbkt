@@ -18,7 +18,11 @@ var prOpenCmd = &cobra.Command{
 	GroupID: groupRead,
 	Short:   "Open a pull request in the browser",
 	Long: "Opens the pull request in a browser. With no id, opens the pull request for\n" +
-		"the checked-out branch.",
+		"the checked-out branch.\n\n" +
+		"The browser is reached through open on macOS, rundll32 on Windows, and\n" +
+		"wslview, then xdg-open, elsewhere. With none of them found, the command fails\n" +
+		"and its error on stderr carries the URL. --print writes the URL to stdout\n" +
+		"instead of opening a browser.",
 	Example: "  bbkt pr open 42\n" +
 		"  bbkt pr open --print",
 	Args: cobra.MaximumNArgs(1),
