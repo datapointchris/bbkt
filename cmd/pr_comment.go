@@ -542,8 +542,10 @@ func composeInEditor(ctx context.Context, editor []string, tty *os.File, about [
 	}
 
 	if err := runEditor(ctx, editor, tty, file); err != nil {
-		_ = os.Remove(file)
-		return "", "", fmt.Errorf("the editor exited with an error, so nothing was posted: %w", err)
+		if !errors.Is(err, errInterrupted) {
+			err = fmt.Errorf("the editor exited with an error (%w)", err)
+		}
+		return "", "", keepDraft(file, err)
 	}
 	written, err := os.ReadFile(file)
 	if err != nil {
@@ -556,6 +558,27 @@ func composeInEditor(ctx context.Context, editor []string, tty *os.File, about [
 		return "", "", fmt.Errorf("the comment is empty, so nothing was posted")
 	}
 	return text, file, nil
+}
+
+// keepDraft answers an editing session that failed or was interrupted: nothing
+// is posted. Whatever comment the file holds above the cut line stays in it,
+// and the error names the file and the flag that posts it. An empty draft is
+// removed, since it holds nothing to lose.
+func keepDraft(file string, cause error) error {
+	written, err := os.ReadFile(file)
+	if err != nil {
+		return fmt.Errorf("%w, so nothing was posted; the draft in %s could not be read back: %w", cause, file, err)
+	}
+	kept, _, _ := strings.Cut(string(written), scissors)
+	text := trimBody(kept)
+	if text == "" {
+		_ = os.Remove(file)
+		return fmt.Errorf("%w, so nothing was posted", cause)
+	}
+	if err := os.WriteFile(file, []byte(text+"\n"), 0o600); err != nil {
+		return fmt.Errorf("%w, so nothing was posted; the draft in %s could not be rewritten: %w", cause, file, err)
+	}
+	return fmt.Errorf("%w, so nothing was posted; the comment is kept in %s; post it with --body-file %s", cause, file, file)
 }
 
 // postComment composes the body if the editor writes it, posts the comment and
