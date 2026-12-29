@@ -2,6 +2,7 @@ package bitbucket
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"regexp"
@@ -64,7 +65,7 @@ func ParseSpec(spec string) (Repo, error) {
 func CurrentRepo(ctx context.Context, remoteName string) (Repo, error) {
 	out, err := git(ctx, "remote", "get-url", remoteName)
 	if err != nil {
-		return Repo{}, fmt.Errorf("no git remote %q in the current directory", remoteName)
+		return Repo{}, fmt.Errorf("reading git remote %q: %w", remoteName, err)
 	}
 	return ParseRemote(out)
 }
@@ -74,7 +75,7 @@ func CurrentRepo(ctx context.Context, remoteName string) (Repo, error) {
 func CurrentBranch(ctx context.Context) (string, error) {
 	out, err := git(ctx, "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
-		return "", fmt.Errorf("not a git repository")
+		return "", fmt.Errorf("reading the current branch: %w", err)
 	}
 	if out == "HEAD" {
 		return "", fmt.Errorf("HEAD is detached; check out a branch first")
@@ -111,10 +112,31 @@ func SplitIssueKey(name string) (key, rest string) {
 	return strings.ToUpper(name[loc[0]:loc[1]]), name[loc[1]:]
 }
 
+// git runs git and returns its trimmed stdout. A failure carries what was
+// observed: git's own first line of stderr when git ran and refused, such as a
+// missing remote or a directory outside any repository, and exec's error when
+// git could not be started at all.
 func git(ctx context.Context, args ...string) (string, error) {
 	out, err := exec.CommandContext(ctx, "git", args...).Output()
 	if err != nil {
-		return "", err
+		command := "git " + strings.Join(args, " ")
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			if line := firstLine(exit.Stderr); line != "" {
+				return "", fmt.Errorf("%s: %s", command, line)
+			}
+		}
+		return "", fmt.Errorf("%s: %w", command, err)
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+// firstLine is the first line of text that holds more than whitespace.
+func firstLine(text []byte) string {
+	for line := range strings.SplitSeq(string(text), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			return line
+		}
+	}
+	return ""
 }
