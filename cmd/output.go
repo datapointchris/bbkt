@@ -6,6 +6,7 @@ import (
 	"io"
 	"strings"
 	"text/tabwriter"
+	"time"
 	"unicode/utf8"
 
 	"github.com/datapointchris/gotermboard/terminalcontrol"
@@ -36,6 +37,14 @@ func outf(cmd *cobra.Command, format string, args ...any) {
 // infof writes progress, confirmations, and warnings to stderr.
 func infof(cmd *cobra.Command, format string, args ...any) {
 	writef(cmd.ErrOrStderr(), format+"\n", args...)
+}
+
+// clockTime writes an instant for a person to read, in the local zone with its
+// abbreviation, as 2026-12-29 10:40 EST. A time with no zone cannot be placed by
+// a reader in another zone. Every view formats its times here, so they read one
+// way, and --json keeps the instant Bitbucket sent.
+func clockTime(t time.Time) string {
+	return t.Local().Format("2006-01-02 15:04 MST")
 }
 
 func emitJSON(cmd *cobra.Command, v any) error {

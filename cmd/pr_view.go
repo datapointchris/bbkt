@@ -62,7 +62,7 @@ var prViewCmd = &cobra.Command{
 		approved, total := pr.ApprovalCount()
 		writef(out, "#%d  %s\n", pr.ID, pr.Title)
 		writef(out, "%s → %s\n", pr.FromRef.DisplayID, pr.ToRef.DisplayID)
-		writef(out, "%s by %s · updated %s\n", pr.State, pr.Author.User.Name, pr.Updated().Format("2006-01-02 15:04"))
+		writef(out, "%s by %s · updated %s\n", pr.State, pr.Author.User.Name, clockTime(pr.Updated()))
 		writef(out, "approvals %d/%d\n", approved, total)
 
 		if len(pr.Reviewers) > 0 {

@@ -122,7 +122,7 @@ func writeThreads(out io.Writer, threads []bitbucket.Comment, width int) {
 func writeComment(out io.Writer, c bitbucket.Comment, depth, width int) {
 	indent := strings.Repeat("  ", depth)
 	textIndent := indent + "  "
-	writef(out, "%s%d  %s  %s", indent, c.ID, c.Author.Name, c.Created().Format("2006-01-02 15:04"))
+	writef(out, "%s%d  %s  %s", indent, c.ID, c.Author.Name, clockTime(c.Created()))
 	if marks := commentMarkers(c); len(marks) > 0 {
 		writef(out, "  %s", strings.Join(marks, ", "))
 	}
